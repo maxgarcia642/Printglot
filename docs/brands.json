@@ -1,21 +1,21 @@
 {
  "models": 6023,
- "borrowed": 484,
- "ghostscript": 184,
+ "borrowed": 396,
+ "ghostscript": 183,
  "ghostscript_windows": 47,
- "ghostscript_listed": 140,
+ "ghostscript_listed": 139,
  "judged": 5978,
- "right": 5937,
- "own": 5494,
+ "right": 5935,
+ "own": 5582,
  "neither": 45,
  "brands": {
   "Epson": {
    "models": 901,
-   "own": 838,
+   "own": 840,
    "judged": 898,
    "right": 896,
    "neither": 3,
-   "borrowed": 60,
+   "borrowed": 58,
    "ghostscript": 38,
    "ghostscript_windows": 0,
    "ghostscript_listed": 6
@@ -33,10 +33,10 @@
   },
   "HP": {
    "models": 580,
-   "own": 476,
+   "own": 503,
    "judged": 576,
    "right": 564,
-   "borrowed": 100,
+   "borrowed": 73,
    "ghostscript": 8,
    "ghostscript_windows": 0,
    "ghostscript_listed": 8,
@@ -44,10 +44,10 @@
   },
   "Lexmark": {
    "models": 491,
-   "borrowed": 27,
+   "borrowed": 26,
    "judged": 485,
-   "right": 484,
-   "own": 458,
+   "right": 483,
+   "own": 459,
    "ghostscript": 9,
    "ghostscript_windows": 0,
    "ghostscript_listed": 6,
@@ -102,10 +102,10 @@
   },
   "Samsung": {
    "models": 188,
-   "own": 153,
+   "own": 163,
    "judged": 187,
    "right": 187,
-   "borrowed": 34,
+   "borrowed": 24,
    "ghostscript": 20,
    "ghostscript_windows": 0,
    "ghostscript_listed": 20,
@@ -113,20 +113,20 @@
   },
   "Kyocera": {
    "models": 164,
-   "own": 161,
+   "own": 163,
    "judged": 164,
    "right": 164,
-   "borrowed": 3
+   "borrowed": 1
   },
   "Xerox": {
    "models": 160,
-   "borrowed": 15,
+   "borrowed": 8,
    "ghostscript": 8,
    "ghostscript_windows": 0,
    "ghostscript_listed": 7,
    "judged": 154,
    "right": 154,
-   "own": 139,
+   "own": 146,
    "neither": 6
   },
   "Brother": {
@@ -142,11 +142,11 @@
   },
   "Oki": {
    "models": 103,
-   "own": 74,
+   "own": 90,
    "judged": 101,
    "right": 100,
    "neither": 2,
-   "borrowed": 27,
+   "borrowed": 11,
    "ghostscript": 10,
    "ghostscript_windows": 0,
    "ghostscript_listed": 10
@@ -165,10 +165,10 @@
   },
   "Konica Minolta": {
    "models": 37,
-   "borrowed": 16,
+   "own": 30,
    "judged": 37,
    "right": 37,
-   "own": 21
+   "borrowed": 7
   },
   "Panasonic": {
    "models": 37,
@@ -200,10 +200,10 @@
   },
   "Minolta": {
    "models": 22,
-   "borrowed": 11,
+   "own": 13,
    "judged": 20,
    "right": 20,
-   "own": 9,
+   "borrowed": 7,
    "neither": 2
   },
   "IBM": {
@@ -224,13 +224,9 @@
   },
   "Generic": {
    "models": 13,
-   "own": 10,
+   "own": 13,
    "judged": 13,
-   "right": 13,
-   "borrowed": 3,
-   "ghostscript": 1,
-   "ghostscript_windows": 0,
-   "ghostscript_listed": 1
+   "right": 12
   },
   "Kodak": {
    "models": 13,
@@ -301,10 +297,10 @@
   },
   "Dell": {
    "models": 8,
-   "borrowed": 4,
+   "borrowed": 2,
    "judged": 8,
    "right": 8,
-   "own": 4
+   "own": 6
   },
   "Texas Instruments": {
    "models": 8,
@@ -320,17 +316,15 @@
   },
   "Fuji Xerox": {
    "models": 5,
-   "borrowed": 4,
+   "own": 5,
    "judged": 5,
-   "right": 5,
-   "own": 1
+   "right": 5
   },
   "Olivetti": {
    "models": 5,
-   "own": 4,
+   "own": 5,
    "judged": 5,
-   "right": 5,
-   "borrowed": 1
+   "right": 5
   },
   "QMS": {
    "models": 5,

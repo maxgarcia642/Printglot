@@ -45,6 +45,7 @@ function say(text) {
 }
 
 const size = (n) => n < 1000 ? n + " bytes" : n < 1e6 ? Math.round(n / 1e3) + " KB" : (n / 1e6).toFixed(1) + " MB";
+const OWNER_ONLY = ["driver", "firmware"];     // options that name a file on this computer are set on the command line
 const pick = (label, id, choices, value) => h("div", { class: "field" }, h("label", { for: id }, label),
   h("select", { id }, choices.map(([v, t]) => h("option", { value: v, selected: v === value }, t))));
 
@@ -393,7 +394,7 @@ async function openSettings(p) {
         pick("Prints on both sides", "s-duplex", AUTO, p.duplex === null ? "" : String(p.duplex)),
         pick("Prints in color", "s-color", AUTO, p.color === null ? "" : String(p.color)),
         text("Dots per inch", "s-dpi", Array.isArray(p.dpi) ? p.dpi[0] : p.dpi, { type: "number", min: "60", max: "2400" }, "Leave blank for the usual value."),
-        ...Object.entries(p.option_help).filter(([k]) => k !== "driver").map(([k, help]) => text(k === "pjl" ? "PJL" : k[0].toUpperCase() + k.slice(1).replaceAll("_", " "), "o-" + k, p.options[k], {}, help))),
+        ...Object.entries(p.option_help).filter(([k]) => !OWNER_ONLY.includes(k)).map(([k, help]) => text(k === "pjl" ? "PJL" : k[0].toUpperCase() + k.slice(1).replaceAll("_", " "), "o-" + k, p.options[k], {}, help))),
       tick("Other devices can print to it", "s-shared", p.shared), tick("Takes new jobs", "s-accepting", p.accepting),
       h("p", { class: "wrong", id: "wrong", role: "alert" }),
       h("div", { class: "end" }, h("button", { class: "act" }, "Save settings"), h("button", { type: "button", onclick: shut }, "Close"),
@@ -404,7 +405,7 @@ async function save(p) {
   const v = (id) => $("#" + id).value.trim();
   const tri = (id) => ({ true: true, false: false })[v(id)] ?? null;
   const options = { ...p.options };
-  for (const k of Object.keys(p.option_help)) if (k !== "driver") { if (v("o-" + k)) options[k] = v("o-" + k); else delete options[k]; }
+  for (const k of Object.keys(p.option_help)) if (!OWNER_ONLY.includes(k)) { if (v("o-" + k)) options[k] = v("o-" + k); else delete options[k]; }
   const next = { name: v("s-name"), location: v("s-location"), uri: v("s-uri"), language: v("s-language"), media: v("s-media") || null,
     duplex: tri("s-duplex"), color: tri("s-color"), dpi: v("s-dpi") ? Number(v("s-dpi")) : null, options,
     shared: $("#s-shared").checked, accepting: $("#s-accepting").checked };

@@ -86,13 +86,10 @@ class Offer:
         self.printer = p
         lang = self.lang = langs.get(p.language)
         caps = p.caps or {}
-        self.color = bool(lang.color_mode) and p.color is not False
-        if p.language in ("pcl5", "pclxl", "postscript"):
-            self.color = p.color is True
+        self.color = lang.is_color(p, JobOptions())
         if caps.get("formats"):
             self.color = self.color and bool(caps.get("color"))
-        self.duplex = bool(p.duplex if p.duplex is not None else
-                           (len(caps.get("sides", [])) > 1 if caps.get("sides") else False))
+        self.duplex = lang.two_sided(p) and bool(p.duplex if p.duplex is not None else len(caps.get("sides", [])) > 1)
         self.dpis = self._resolutions(caps)
         self.media = self._media(caps)
         want = p.media or (caps.get("media_default") if isinstance(caps.get("media_default"), str) else None)

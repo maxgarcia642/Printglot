@@ -8,19 +8,19 @@ Made by `python scripts/make_brands.py` for version 0.4.0.
 
 The [OpenPrinting database](https://github.com/OpenPrinting/foomatic-db) lists 6,023 printers from 63 brands, with the languages and drivers people have reported for them. This was measured with its state of 2026-12-11, commit a097433. It has few label or receipt printers.
 
-- **5,494 models (91.2%)** take a language Printglot writes by itself.
-- **484 (8.0%)** use a private format, so Printglot borrows an existing driver. It finds an installed one by itself on Linux.
+- **5,582 models (92.7%)** take a language Printglot writes by itself.
+- **396 (6.6%)** use a private format, so Printglot borrows an existing driver. It finds an installed one by itself on Linux.
 - **45 (0.7%)** have no working driver in that database at all.
-- Of those last two groups together, **184** have a driver inside Ghostscript, so they print from Linux and from a Mac without any other driver. **47** of them print from Windows too. The usual Ghostscript for Windows comes without the drivers for the rest. The database names the same driver for 140 of the 184. The others are lasers for Japan and a few more, where Ghostscript itself names the model.
-- The guide is right for **5,937 of 5,978 (99.3%)**. Right means that a language it names is listed for that model, or that it rightly says a borrowed driver is needed.
+- Of those last two groups together, **183** have a driver inside Ghostscript, so they print from Linux and from a Mac without any other driver. **47** of them print from Windows too. The usual Ghostscript for Windows comes without the drivers for the rest. The database names the same driver for 139 of the 183. The others are lasers for Japan and a few more, where Ghostscript itself names the model.
+- The guide is right for **5,935 of 5,978 (99.3%)**. Right means that a language it names is listed for that model, or that it rightly says a borrowed driver is needed.
 - The rules were written while looking at one half of the list. On the other half, before anything was corrected with it, they were right for **2,874 of 2,977 (96.5%)**. That is the fairer figure for a model nobody has checked.
 
 | Brand | Models | Own language | Borrowed driver | Neither | Guide right |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Epson | 901 | 838 | 60 | 3 | 896 of 898 |
+| Epson | 901 | 840 | 58 | 3 | 896 of 898 |
 | Ricoh | 745 | 735 | 9 | 1 | 744 of 744 |
-| HP | 580 | 476 | 100 | 4 | 564 of 576 |
-| Lexmark | 491 | 458 | 27 | 6 | 484 of 485 |
+| HP | 580 | 503 | 73 | 4 | 564 of 576 |
+| Lexmark | 491 | 459 | 26 | 6 | 483 of 485 |
 | NRG | 362 | 362 | 0 | 0 | 362 of 362 |
 | Lanier | 353 | 353 | 0 | 0 | 353 of 353 |
 | Savin | 334 | 334 | 0 | 0 | 334 of 334 |
@@ -28,21 +28,21 @@ The [OpenPrinting database](https://github.com/OpenPrinting/foomatic-db) lists 6
 | Sharp | 278 | 278 | 0 | 0 | 278 of 278 |
 | Infotec | 227 | 227 | 0 | 0 | 227 of 227 |
 | Canon | 203 | 125 | 75 | 3 | 183 of 200 |
-| Samsung | 188 | 153 | 34 | 1 | 187 of 187 |
-| Kyocera | 164 | 161 | 3 | 0 | 164 of 164 |
-| Xerox | 160 | 139 | 15 | 6 | 154 of 154 |
+| Samsung | 188 | 163 | 24 | 1 | 187 of 187 |
+| Kyocera | 164 | 163 | 1 | 0 | 164 of 164 |
+| Xerox | 160 | 146 | 8 | 6 | 154 of 154 |
 | Brother | 155 | 143 | 8 | 4 | 146 of 151 |
-| Oki | 103 | 74 | 27 | 2 | 100 of 101 |
+| Oki | 103 | 90 | 11 | 2 | 100 of 101 |
 | Toshiba | 55 | 55 | 0 | 0 | 55 of 55 |
 | Oce | 52 | 52 | 0 | 0 | 51 of 52 |
-| Konica Minolta | 37 | 21 | 16 | 0 | 37 of 37 |
+| Konica Minolta | 37 | 30 | 7 | 0 | 37 of 37 |
 | Panasonic | 37 | 32 | 0 | 5 | 32 of 32 |
 | NEC | 32 | 23 | 6 | 3 | 29 of 29 |
 | Apple | 22 | 12 | 10 | 0 | 22 of 22 |
-| Minolta | 22 | 9 | 11 | 2 | 20 of 20 |
+| Minolta | 22 | 13 | 7 | 2 | 20 of 20 |
 | IBM | 20 | 20 | 0 | 0 | 19 of 20 |
 | Tektronix | 16 | 12 | 4 | 0 | 16 of 16 |
-| Generic | 13 | 10 | 3 | 0 | 13 of 13 |
+| Generic | 13 | 13 | 0 | 0 | 12 of 13 |
 | Kodak | 13 | 2 | 11 | 0 | 13 of 13 |
 | DEC | 12 | 6 | 6 | 0 | 12 of 12 |
 | Dymo | 10 | 10 | 0 | 0 | 10 of 10 |
@@ -51,11 +51,11 @@ The [OpenPrinting database](https://github.com/OpenPrinting/foomatic-db) lists 6
 | Star | 10 | 7 | 2 | 1 | 9 of 9 |
 | Alps | 9 | 0 | 9 | 0 | 9 of 9 |
 | Fujitsu | 9 | 4 | 5 | 0 | 9 of 9 |
-| Dell | 8 | 4 | 4 | 0 | 8 of 8 |
+| Dell | 8 | 6 | 2 | 0 | 8 of 8 |
 | Texas Instruments | 8 | 8 | 0 | 0 | 8 of 8 |
 | Citizen | 6 | 6 | 0 | 0 | 6 of 6 |
-| Fuji Xerox | 5 | 1 | 4 | 0 | 5 of 5 |
-| Olivetti | 5 | 4 | 1 | 0 | 5 of 5 |
+| Fuji Xerox | 5 | 5 | 0 | 0 | 5 of 5 |
+| Olivetti | 5 | 5 | 0 | 0 | 5 of 5 |
 | QMS | 5 | 4 | 0 | 1 | 4 of 4 |
 | Compaq | 4 | 0 | 4 | 0 | 4 of 4 |
 | Genicom | 4 | 4 | 0 | 0 | 4 of 4 |

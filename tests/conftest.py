@@ -37,5 +37,5 @@ def pytest_addoption(parser):
 def pytest_sessionfinish(session, exitstatus):
     if session.config.getoption("--write-evidence") and exitstatus == 0 and EVIDENCE:
         path = os.path.join(HERE, "..", "docs", "test-evidence.json")
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(EVIDENCE, f, indent=1, sort_keys=True)

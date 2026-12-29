@@ -97,8 +97,28 @@ printglot drivers HL-2140
 printglot add "Little laser" usb://Brother/HL-2140 --language ppd --option driver="drv:///brlaser.drv/br2140.ppd"
 ```
 
-A few old HP LaserJets (1000, 1005, 1018, 1020) forget their own software when switched off. The foo2zjs driver's
-manual explains how to load it again after every start.
+Some small lasers need no driver, because Printglot writes their private format itself: many HP (LaserJet 1000 to 1022, P1005 to
+P1008, P1102, P1505, P1606, Color LaserJet 1500, 2600n and CP1025), the Samsung CLP and CLX color lasers, Konica Minolta magicolor
+1600 to 2500, Oki C3000 and C5000, and a few by Dell, Epson, Kyocera, Lexmark and Xerox. Add them like any other printer:
+
+```sh
+printglot add "Study" usb://Hewlett-Packard/HP%20LaserJet%20P1102w
+printglot add "Color" usb://Samsung/CLP-310%20Series --model "Samsung CLP-315"
+```
+
+### HP LaserJets that forget their firmware
+
+The LaserJet 1000, 1005, 1018, 1020, P1005 to P1008 and P1505 forget their own software when they are switched off. Until the computer
+sends it again they take every job and print nothing. HP's driver on Windows does that, and so does HPLIP on Linux. Without them, give
+Printglot the file and it sends it when the printer needs it:
+
+```sh
+printglot set study --option firmware=sihp1020.dl
+printglot doctor study
+```
+
+The file belongs to HP, so Printglot cannot include it. It is part of HP's own driver, where it is called `sihp1020.img` or something
+close to that, and of HPLIP's plug-in, as `hp_laserjet_1020.fw.gz`. Either will do. `printglot doctor` says whether the printer has it.
 
 On Debian and Ubuntu, `sudo apt install printer-driver-all hplip` brings most of them. On Windows, install the
 maker's driver and add the printer as a `queue://` instead.

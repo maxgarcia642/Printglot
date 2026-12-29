@@ -28,7 +28,9 @@ DRIVERS = [
     (r"^(pcl3|hpdj|deskjet|djet500|cdj(5[05]0|670|690|850|88|890|1600)|hpijs-pcl3|dj505j)", "pcl3"),
     (r"^epson-escpr", "escpr"), (r"^(stcolor|st[cp]\w*\.upp|st6?\d+\w*\.upp|st800|mj\d+c|mj700|pm\d+\w*\.upp)", "escp2"),
     (r"^(lq850|ap3250|necp|epson$)", "escp24"), (r"^(eps9|epson$)", "escp9"), (r"^(ibmpro|okiibm|jetp3852|bj10)", "proprinter"),
-    (r"^(iw(hi|lo|lq)|appledmp|m8510)$", "imagewriter"), (r"^dnj(650|750)", "hprtl"), (r"^pbm2lwxl", "dymo"), (r"^ptouch", "ptouch"), (r"^ptouch", "brother_ql")]
+    (r"^(iw(hi|lo|lq)|appledmp|m8510)$", "imagewriter"), (r"^dnj(650|750)", "hprtl"), (r"^pbm2lwxl", "dymo"), (r"^ptouch", "ptouch"), (r"^ptouch", "brother_ql"),
+    (r"^foo2(zjs|hp$)|^pbmtozjs", "zjs"), (r"^foo2xqx", "xqx"), (r"^foo2qpdl", "qpdl"), (r"^foo2hbpl2", "hbpl"), (r"^foo2lava", "lavaflow"),
+    (r"^foo2hiperc", "hiperc"), (r"^foo2oak", "oakt"), (r"^foo2slx", "slx")]
 TOKENS = [
     (r"^(PCLXL|PCL6|PXL|XL$)", "pclxl"), (r"^(POSTSCRIPT|PS[23]?$|BR-?SCRIPT|KPDL)", "postscript"), (r"^PCL3", "pcl3"),
     (r"^ESCPR", "escpr"), (r"^ESC/?PL?2", "escp2"), (r"^ZPL", "zpl"), (r"^EPL", "epl2")]
@@ -123,6 +125,12 @@ def measure(where, only=lambda brand, model: True, lookup=guide.lookup):
     return dict(total, brands={b: dict(c) for b, c in sorted(brands.items(), key=lambda x: (-x[1]["models"], x[0].lower()))})
 
 
+def save(path, text):
+    """The same bytes on every system: UTF-8, and lines that end in one character."""
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
 def row(*cells):
     return "| " + " | ".join(str(c).replace("|", "\\|") for c in cells) + " |"
 
@@ -188,14 +196,15 @@ def page(m):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Write docs/brands.md")
     ap.add_argument("--database", help="a checkout of github.com/OpenPrinting/foomatic-db")
+    ap.add_argument("--state", help="its date and commit, when it is a copy without its history")
     a = ap.parse_args()
     store = ROOT / "docs" / "brands.json"
     if a.database:
         new = measure(a.database)
-        new["state"] = subprocess.run(["git", "-C", a.database, "log", "-1", "--format=%cs, commit %h"], capture_output=True,
-                                      text=True).stdout.strip() or "an unknown date"
-        new["unseen"] = json.loads(store.read_text())["unseen"] if store.exists() else {}
-        store.write_text(json.dumps(new, indent=1) + "\n")
-    text = page(json.loads(store.read_text()))
-    (ROOT / "docs" / "brands.md").write_text(text)
+        new["state"] = a.state or subprocess.run(["git", "-C", a.database, "log", "-1", "--format=%cs, commit %h"], capture_output=True,
+                                                 text=True).stdout.strip() or "an unknown date"
+        new["unseen"] = json.loads(store.read_text(encoding="utf-8"))["unseen"] if store.exists() else {}
+        save(store, json.dumps(new, indent=1) + "\n")
+    text = page(json.loads(store.read_text(encoding="utf-8")))
+    save(ROOT / "docs" / "brands.md", text)
     print("docs/brands.md:", re.sub(r"\*\*", "", re.search(r"- \*\*(.*?)\*\* take", text).group(1)), "take a language Printglot writes")

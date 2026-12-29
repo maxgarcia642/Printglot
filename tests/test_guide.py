@@ -31,8 +31,12 @@ HP LaserJet III|pcl5
 HP LaserJet 4000|pclxl
 HP LaserJet Pro M404dn|pclxl
 HP Color LaserJet CP2025|pclxl
-HP LaserJet 1020|
-HP LaserJet Pro P1102w|
+HP LaserJet 1020|zjs
+HP LaserJet Pro P1102w|zjs
+HP LaserJet P1006|xqx
+HP LaserJet Professional P1108|
+HP Color LaserJet 2600n|zjs
+HP Color LaserJet 1500L|oakt
 HP DesignJet 500|hprtl
 HP 7475A|hpgl
 Epson Stylus Color 740|escp2
@@ -64,12 +68,20 @@ Canon BJ-10e|proprinter
 Samsung ML-2010|
 Samsung ML-3471ND|pclxl
 Samsung Xpress M2070FW|
+Samsung CLP-315|qpdl
+Samsung CLX-3185FN|qpdl
+Samsung CLP-620ND|pclxl
 Xerox Phaser 8560|postscript
 Xerox VersaLink C405|pclxl
 Xerox Phaser 3117|
+Xerox Phaser 6110|qpdl
+Xerox Phaser 6121MFP|lavaflow
+Xerox Phaser 3040|hbpl
+Xerox Phaser 6000|
 Lexmark MS431dn|pclxl
 Lexmark E320|pcl5
 Lexmark Z53|
+Lexmark C500n|slx
 Lexmark Forms Printer 2590|proprinter
 Kyocera FS-1920|pcl5
 Kyocera TASKalfa 250ci|pcl5
@@ -83,10 +95,15 @@ Infotec IS 2325|pclxl
 Sharp AR-M355N|pclxl
 Toshiba e-STUDIO 453|pclxl
 Konica Minolta bizhub C250|postscript
-Konica Minolta magicolor 2430 DL|
+Konica Minolta magicolor 2430 DL|zjs
+Konica Minolta magicolor 1690MF|lavaflow
+Kyocera KM-1635|oakt
 Minolta PagePro 1250W|
 OKI Microline 320 Turbo|proprinter
-OKI C3200|
+OKI C3200|hiperc
+OKI C3100|hiperc
+OKI C310dn|hiperc
+OKI C110|lavaflow
 OKI B410dn|pclxl
 Panasonic KX-P1124|escp24
 Panasonic KX-P1150|escp9
@@ -128,6 +145,9 @@ Oce VarioPrint 2050|pclxl
 Kodak ESP 5250|
 Dell 3100cn|pclxl
 Dell 1110|
+Dell C1765nfw|hbpl
+Dell C1660w|
+Epson AcuLaser CX17|hbpl
 Fujitsu DL3750+|escp24
 Mitsubishi CP-D70DW|
 Roland DXY-1100|hpgl
@@ -176,7 +196,7 @@ def test_new_in_version_3(model, language, settings):
 @pytest.mark.parametrize("model,device", [
     ("Canon BJC-4200", "bjc600"), ("Canon BJC-7000", "bjc800"), ("Samsung ML-1210", "gdi"), ("Brother HL-820", "hl7x0"), ("Oki Okipage 8w", "oki4w"),
     ("HP DesignJet 120", "cdnj500"), ("Lexmark 3200", "lxm3200"), ("Epson LP-8000C", "lp8000c"), ("Epson LP-S4500", "lps4500"),
-    ("Tektronix 4696", "tek4696"), ("DEC LA75 Plus", "la75plus"), ("Alps MD-1300", "md1xMono"), ("Xerox 4045", "xes"), ("HP LaserJet 1020", ""),
+    ("Tektronix 4696", "tek4696"), ("DEC LA75 Plus", "la75plus"), ("Alps MD-1300", "md1xMono"), ("Xerox 4045", "xes"), ("HP LaserJet P1108", ""),
     ("HP DesignJet 700", ""), ("Canon LBP-810", ""), ("HP LaserJet 4", "")])
 def test_drivers_inside_ghostscript(model, device):
     from printglot.langs import external
@@ -271,7 +291,11 @@ def test_every_brand_answers_and_every_setting_is_valid():
     ("MFG:HP;MDL:deskjet 5650;CMD:MLC,PCL3GUI,PJL;", "pcl3gui2", {"feed_offset": 70, "edges": "9"}),
     ("MFG:EPSON;CMD:ESCPL2,BDC,D4,D4PX,ESCPR1;MDL:WF-3520 Series;CLS:PRINTER;", "escpr", {}),
     ("MFG:EPSON;CMD:ESCPL2,BDC,D4,D4PX;MDL:Stylus C84;CLS:PRINTER;", "escp2", {}),
-    ("MFG:Hewlett-Packard;MDL:HP LaserJet 1020;CMD:ACL;CLS:PRINTER;", None, {}),
+    ("MFG:Hewlett-Packard;MDL:HP LaserJet 1020;CMD:ACL;CLS:PRINTER;", "zjs", {"model": "1020"}),
+    ("MFG:Hewlett-Packard;MDL:HP LaserJet Professional P1102w;CMD:ZJS,PJL,ACL,HTTP;CLS:PRINTER;FWVER:20091029;", "zjs", {"model": "p1102"}),
+    ("MFG:Hewlett-Packard;MDL:HP LaserJet P1006;CMD:ACL;CLS:PRINTER;", "xqx", {}),
+    ("MFG:Hewlett-Packard;MDL:HP LaserJet Professional P1108;CMD:ZJS,PJL,ACL;CLS:PRINTER;", None, {}),
+    ("MFG:Samsung;MDL:CLP-310 Series;CMD:SPLC,FWV,PIC,EXT;CLS:PRINTER;", "qpdl", {"model": "310"}),
     ("MFG:Dell;MDL:Color Laser Printer 3010cn;CMD:DPL;CLS:PRINTER;", None, {}),
     ("MFG:Datamax;MDL:E-4204B;CMD:DPL;CLS:PRINTER;", "dpl", {}),
     ("MFG:Brother;MDL:HL-5250DN series;CMD:PJL,PCL,PCLXL,POSTSCRIPT;CLS:PRINTER;", "pclxl", {}),
@@ -290,7 +314,7 @@ def test_300_dpi_epsons():
 
 
 def test_private_formats_name_the_driver():
-    got = recognize(parse("MFG:Hewlett-Packard;MDL:HP LaserJet 1020;CMD:ACL;"))
+    got = recognize(parse("MFG:Hewlett-Packard;MDL:HP LaserJet Professional M1132 MFP;CMD:ACL;"))
     assert "foo2zjs" in got["driver"]
     for token in HOST_BASED:
         assert best_language({"CMD": token, "MFG": "Dell"})[0] is None
@@ -311,15 +335,19 @@ def test_guide_against_the_openprinting_database(evidence):
         m["right"], m["judged"], 100 * m["right"] / m["judged"]), True)
 
 
-@pytest.mark.parametrize("model", ["Samsung ML-2010", "HP LaserJet 1020", "Brother HL-L2300D series", "Canon PIXMA MG2520",
-                                   "Xerox Phaser 3117", "Oki C3200", "Mitsubishi CP-D70DW", "Lexmark Z53", "Dell 1110"])
+@pytest.mark.parametrize("model", ["Samsung ML-2010", "HP LaserJet Professional P1108", "Brother HL-L2300D series", "Canon PIXMA MG2520",
+                                   "Xerox Phaser 3117", "HP Color LaserJet 3500", "Mitsubishi CP-D70DW", "Lexmark Z53", "Dell 1110"])
 def test_an_installed_driver_is_borrowed_by_itself(app, evidence, model):
     if not external.available() or not external.driver_for(model):
         pytest.skip("no driver for it is installed")
     p = app.add("file:///tmp/", model, model=model)               # a folder cannot say what it is
     assert p.language == "pdf"                                    # so its own language stays
-    p = app.add("parallel:///dev/null", model + " 2", model=model)
+    p = app.add(SILENT, model + " 2", model=model)
     assert p.language == "ppd" and p.options["driver"] == external.driver_for(model)[0]
+
+
+# A connection that cannot say what hangs on it
+SILENT = "parallel://LPT1" if os.name == "nt" else "parallel:///dev/null"
 
 
 @pytest.fixture
@@ -367,7 +395,8 @@ def test_printers_on_a_cable_are_recognized_and_can_be_added(app, monkeypatch):
     (["application/octet-stream"], "HP LaserJet 4200", "pclxl"), (["application/octet-stream"], "KONICA MINOLTA bizhub C250", "postscript"),
     (["application/octet-stream", "image/jpeg", "application/vnd.epson.escpr"], "EPSON SX420W Series", "escpr"),
     (["application/octet-stream", "application/vnd.zebra-zpl"], "Zebra ZD621", "zpl"),
-    (["application/octet-stream"], "HP LaserJet P1102w", None), (["application/octet-stream"], "Front desk", None)])
+    (["application/octet-stream"], "HP LaserJet P1102w", "zjs"), (["application/octet-stream"], "HP LaserJet P1108", None),
+    (["application/octet-stream"], "Front desk", None)])
 def test_ipp_printers_with_no_standard_format(monkeypatch, formats, model, language):
     from printglot import discovery
     caps = {"formats": formats, "urf": [], "make_model": model, "sides": ["one-sided"], "location": "", "device_id": {}}
@@ -380,28 +409,29 @@ def test_ipp_printers_with_no_standard_format(monkeypatch, formats, model, langu
     monkeypatch.setattr(discovery, "IppClient", Client)
     monkeypatch.setattr(discovery, "capabilities", lambda attributes: dict(caps))
     got = discovery.identify("ipp://192.0.2.7/ipp/print")
-    assert got["language"] == language and bool(got.get("driver_needed")) == ("P1102w" in model)
+    assert got["language"] == language and bool(got.get("driver_needed")) == ("P1108" in model)
     if language:                                                  # and the job is labeled with a name the printer knows
         assert content_type(Printer("t", "t", "ipp://192.0.2.7/ipp/print", language, caps=got["caps"])) in formats
 
 
 @pytest.mark.parametrize("service,txt,language", [
     ("_pdl-datastream._tcp", {"ty": "Zebra ZD420", "note": ""}, "zpl"), ("_printer._tcp", {"ty": "Kyocera FS-1920", "rp": "lp"}, "pcl5"),
-    ("_pdl-datastream._tcp", {"ty": "HP LaserJet 1020"}, None), ("_printer._tcp", {"ty": "Front desk"}, None),
+    ("_pdl-datastream._tcp", {"ty": "HP LaserJet 1020"}, "zjs"), ("_pdl-datastream._tcp", {"ty": "HP LaserJet P1108"}, None),
+    ("_printer._tcp", {"ty": "Front desk"}, None),
     ("_pdl-datastream._tcp", {"ty": "Brother HL-5250DN series", "pdl": "application/postscript"}, "postscript")])
 def test_announcements_without_a_language_are_filled_in(service, txt, language):
     from printglot.discovery import _from_bonjour
     from printglot.mdns import Found
     e = _from_bonjour(Found(instance="x", type=service, host="p.local.", port=9100, addresses=["192.0.2.9"], txt=txt))
-    assert e["language"] == language and bool(e.get("driver_needed")) == ("1020" in txt["ty"])
+    assert e["language"] == language and bool(e.get("driver_needed")) == ("P1108" in txt["ty"])
 
 
 def test_a_named_model_fills_in_for_a_silent_printer(app):
-    p = app.add("parallel:///dev/null", "Old one", model="Epson LX-350")
+    p = app.add(SILENT, "Old one", model="Epson LX-350")
     assert p.language == "escp9" and p.make_model == "Epson LX-350"
-    p = app.add("parallel:///dev/null", "Inkjet", model="HP DeskJet 2130")
+    p = app.add(SILENT, "Inkjet", model="HP DeskJet 2130")
     assert p.language == "pcl3gui2" and p.options["feed_offset"] == 117
-    p = app.add("parallel:///dev/null", "Mine", language="pcl5", model="HP DeskJet 2130")
+    p = app.add(SILENT, "Mine", language="pcl5", model="HP DeskJet 2130")
     assert p.language == "pcl5" and not p.options                 # the person's own choice, without the other language's settings
 
 

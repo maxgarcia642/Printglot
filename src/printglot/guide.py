@@ -128,6 +128,8 @@ CODER = _closed("This machine marks products on a line and is run from its maker
 BUILDER = _closed("This is a 3D printer. It builds objects from G-code and cannot print pages.")
 CUTTER = _closed("This is a cutter that only works with its maker's program.")
 FOO = "foo2zjs"
+FIRMWARE = ("It forgets its firmware when it is switched off, and prints nothing until it has it again. HP's own driver and HPLIP send it. "
+            "Printglot does too if you give HP's file as the option firmware.")
 
 HP: List[Tuple[str, Answer]] = [
     # Printers that leave the work to the computer, in private formats
@@ -137,12 +139,16 @@ HP: List[Tuple[str, Answer]] = [
     (r"officejet (4[0-3]\d\d(?!.*(k410|g510|k710))|550\d|551\d|56\d\d|j3[56]\d\d|j55\d\d)|psc 1[0-4]\d\d|^9(10|15)\b",
      _borrow("HPLIP", "HP's LIDIL format.")),
     (r"photosmart a(53|63|64)\d", _borrow("HPLIP", "HP's QuickConnect format.")),
-    (r"color laserjet 1500", _borrow(FOO)),
-    (r"color laserjet (1600|2600|cp121\d)|laserjet.* cp1025", _borrow("HPLIP or " + FOO, "HP's ZjStream format.")),
+    (r"color laserjet 1500", _own("oakt", color=True, model="1500")),
+    (r"color laserjet (1600|2600|cp121\d)", _own("zjs", color=True, model="2600")), (r"laserjet.* cp1025", _own("zjs", color=True, model="cp1025")),
     (r"color laserjet 3(50|55|60)0", _borrow("HPLIP or pxljr")),
-    (r"^laserjet (1000|1005|1018s?|1020)\b", _borrow("HPLIP or " + FOO, "Needs its firmware sent after every start.")),
+    (r"^laserjet 100[05]\b", _own("zjs", FIRMWARE, model="1000")), (r"^laserjet (1018s?|1020)\b", _own("zjs", FIRMWARE, model="1020")),
+    (r"^laserjet 1022n?w?\b|laserjet (professional |pro )?(p ?2035n?|m1319f?)\b", _own("zjs", model="1020")),
+    (r"laserjet (professional |pro )?p ?(1102w?|1566|1606(dn)?)\b(?! plus)", _own("zjs", model="p1102")),
+    (r"laserjet (professional |pro )?(p ?100[5-8]|p ?1505)\b", _own("xqx", FIRMWARE)),
+    (r"laserjet (professional |pro )?(p ?1505n|p ?2014n?|m1005|m1120n?|m1212(nf)?)\b", _own("xqx")),
     (r"^laserjet 101[02]\b", _borrow("HPLIP or Gutenprint")),
-    (r"laserjet (professional |pro )?(p ?110[2-9]|p1505n?|p20(14|35)n?|p15[56]\d|p160\d|p100\d|m1005|m11[23]\d|m121\d|m1319)|hotspot",
+    (r"laserjet (professional |pro )?(p ?110[2-9]|p15[56]\d|p160\d|p100\d|m11[23]\d|m121\d)|hotspot",
      _borrow("HPLIP or " + FOO, "HP's ZjStream or XQX format.")),
     (r"laserjet (pro )?(m[pf]+ )?m(1[4-7]|2[5-9]|3[01])[a-z-]|laserjet (pro )?(m[pf]+ )?m(10[1-9]|11[0-2]|12[5-9]|13[0-9]|14[0-2]|17[67]|20[7-9]|21[0-2]|23[2-7])\b",
      _borrow("HPLIP", "Host-based. The models with Wi-Fi or a network socket take AirPrint, which needs no driver.")),
@@ -213,7 +219,8 @@ EPSON: List[Tuple[str, Answer]] = [
     (r"^lp[- ]?\w", _borrow("Epson's eplaser-jp", "A laser for Japan that speaks ESC/Page.")),
     (r"epl-?\d{4}l\b", _borrow("epsonepl")),
     (r"^epl|actionlaser", _own("pcl5 pclxl postscript")),
-    (r"(al-?|aculaser ?)(m12|m14|mx14|c17|cx17|c9\d\d\b|c11\d\d)", _borrow(FOO + " (foo2hbpl2), or Epson's driver")),
+    (r"(al-?|aculaser ?)(m14|mx14)", _own("hbpl", color=False)), (r"(al-?|aculaser ?)cx17", _own("hbpl", color=True)),
+    (r"(al-?|aculaser ?)(m12|c17|c9\d\d\b|c11\d\d)", _borrow(FOO + " (foo2hbpl1), or Epson's driver")),
     (r"^al-|aculaser", replace(PS_FIRST, note="PostScript was an option on some models; PCL is the safe second choice.")),
     (r"(?<!photo )\b(fx|lx|mx|ex|jx|dfx|hs|homewriter)-?\d|\brx-?(80|100)\b|actionprinter [2t]|spectrum", NINE),
     (r"\b(lq|sq|dlq|plq|tlq|vp|sd|ap|hg|gq)-?\d|actionprinter", TWENTY_FOUR),
@@ -275,6 +282,9 @@ SAMSUNG: List[Tuple[str, Answer]] = [
     (r"\bsrp|\bstp|\bslp|\bspp|bixolon|ellix|giant|\bsam4s|\ber-", RECEIPT),
     (r"\bspp|\bsf-?3\d|\bmj", _closed("An old inkjet or fax with its own driver.")),
     (r"ml-?(1250|1450|165\d|1750|215[0-2]|225[01]|255[0-2]|2580|4600)", _own("pclxl pcl5 postscript")),
+    (r"clp-?300|clx-?(21[67]\d|316\d)", _own("qpdl", color=True, model="300")), (r"clp-?600(?!\w*n)", _own("qpdl", color=True, model="600")),
+    (r"clp-?(31\d|32\d|61\d)|clx-?(317\d|318\d)", _own("qpdl", color=True, model="310")),
+    (r"clp-?36\d", _own("qpdl", "The models with Wi-Fi take AirPrint as well.", color=True, model="620")),
     (r"\b[mq]l-?85g\b", _borrow("Foomatic (ml85p)")), (r"ml-?(85|5000)", _own("pcl5")), (r"\bsi-?\d", _own("pcl3")),
     (r"ml-?(80|200|210|4500|5080|6040|10\d\d|1[2-9]\d\d|20[01]\d|21[56]\d|22[04]\d|25[1248]\d|3310(?!nd))\w*|scx-?(1\d\d\d|3[24]\d\d|4[0-3]\d\d(?!x)|45\d\d|4600|4623)|clp-?(2\d\d|3(?!5)\d\d|5[01]\d|600(?!\w*n))|clx-?(2\d\d\d|31\d\d)|\bsf-?5|(m20[27]\d|c4[13]\d|m20[27]x)",
      _borrow("SpliX or Samsung's Unified Linux Driver", "Samsung's SPL format. The models with Wi-Fi since about 2013 take AirPrint.")),
@@ -285,6 +295,9 @@ SAMSUNG: List[Tuple[str, Answer]] = [
 XEROX: List[Tuple[str, Answer]] = [
     (r"8[18]\d\d ?(ws|wide)?$|68\d\d|72[13]\d wide|\b(510|6204|6279|6604|6605|6622)\b.*(wide|engineer)|wide format", _own("hprtl postscript")),
     (r"docuprint (c20|p1202)\b", _own("pcl5 pclxl postscript")),
+    (r"phaser 6110(?!mfp)", _own("qpdl", color=True, model="300")), (r"phaser 61(15|21) ?mfp", _own("lavaflow", color=True, model="2530")),
+    (r"phaser 30[14]0|workcentre 3045|docuprint [mp]2[01]5", _own("hbpl", color=False)),
+    (r"workcentre 6015|docuprint cm2[01]5", _own("hbpl", color=True)),
     (r"docuprint (c[4-9]\b|c1\d\b|m750|m760)|workcentre 4[5-9]\dc(?!x)", _own("pcl3")),
     (r"phaser (30[0-9]\d|311\d|312\d|313\d|314\d|3155|60\d\d|611\d|612[125]|6140)|workcentre (304\d|3119|385|390|470|60[12]\d|pe1[16]\d?e?\b(?<!120))|docuprint (cm?2\d\d|cp[12]\d\d|m2\d\d|p2\d\d|p1\d\d\d?|203|204)|workcentre xe|^xe\d",
      _borrow(FOO + ", SpliX, or Xerox's driver", "Host-based. The models with Wi-Fi take AirPrint.")),
@@ -300,14 +313,15 @@ LEXMARK: List[Tuple[str, Answer]] = [
     (r"\b(23|24|25)[89]\d|forms ?printer|\b42(27|0\d)\b", _own("proprinter escp9")),
     (r"^[zxp][- ]?\d\d[a-z]?\b|^[zxps][1-9]\d{3}\b|^z\d{3,4}|^p[s79]\d\d|x125|^s[3456789]\d\d\b|pro ?\d{3}|intuition|impact|interact|interpret|prevail|prestige|pinnacle|platinum|prospect|genesis|winwriter|jet ?printer|^(1000|1020|1100|20[2357]0|3[02]00|5[07]00|7[02]00)\b",
      _borrow("Lexmark's driver, or Foomatic for some old models", "Lexmark's inkjets use private formats.")),
-    (r"^c500\b", _borrow(FOO + " (foo2slx)")),
+    (r"^c500n?\b", _own("slx", color=True)),
     (r"^e210|^x215", _borrow("SpliX, or Lexmark's driver", "Host-based.")),
     (r"40[12]9|valuewriter|^e3[02]\d|optra e\b|laserprinter", _own("pcl5 postscript")),
     (r"", LASER),
 ]
 
 KYOCERA: List[Tuple[str, Answer]] = [
-    (r"fs-?(1016|10[24]0|1025|1041|106[01]|11[12][05]|1220|132[05])(mfp|dn|d|n)?$(?<!1020d)(?<!1020dn)(?<!1100n)(?<!1100)|ecosys (m1[0-9]{3}|p1[0-9]{3}|[mp]a2[01]0[01])|km-?(1635|2035)",
+    (r"km-?(1635|2035)", _own("oakt", color=False, model="km1635")),
+    (r"fs-?(1016|10[24]0|1025|1041|106[01]|11[12][05]|1220|132[05])(mfp|dn|d|n)?$(?<!1020d)(?<!1020dn)(?<!1100n)(?<!1100)|ecosys (m1[0-9]{3}|p1[0-9]{3}|[mp]a2[01]0[01])",
      _borrow("Kyocera's driver", "Host-based. The models with Wi-Fi take AirPrint.")),
     (r"^f-?\d{3,4}", OLD_LASER),
     (r"", replace(LASER, languages=("pcl5", "pclxl", "postscript"))),
@@ -320,7 +334,10 @@ OKI: List[Tuple[str, Answer]] = [
     (r"microline|\bml ?-?\d|9.?pin|\bpacemark|okimate|\bmx-?\d", replace(NINE, languages=("proprinter", "escp9"))),
     (r"okijet 2500", _own("pcl3")), (r"okijet|okidata ?jet", _closed("An old inkjet that only works with its own driver.")),
     (r"(ol|okipage) ?\d+w|okipage (4w|6w|8w|8iml|8z)|b2[02]00|b2540(?! mfp)|b4100", _borrow("oki4linux, or Oki's driver")),
-    (r"\bc(110|130|301|310|321|33[12]|510|511|810|3[1-5]\d\d|5[125]\d\d(?!\s*mfp)|56\d\d|58\d\d)\w*|mc(160|3[36]\d|56[12]?)",
+    (r"\bc810", _own("hiperc pclxl", color=True, model="c810")), (r"\bc110", _own("lavaflow", color=True, model="2530")),
+    (r"\bc(301|310|511)(?!\d)\w*", _own("hiperc pclxl", "The models with a network socket since about 2012 take AirPrint as well.", color=True)),
+    (r"\bc(3[1234]00|3530|5[12]00|5500|56[05]0|5800)\w*", _own("hiperc", color=True)),
+    (r"\bc(130|321|33[12]|510|3[1-5]\d\d|5[125]\d\d(?!\s*mfp)|56\d\d|58\d\d)\w*|mc(160|3[36]\d|56[12]?)",
      _borrow(FOO + " (foo2hiperc, foo2lava)", "Host-based Hiper-C. The models with a network socket since about 2012 take AirPrint, PCL or PostScript as well.")),
     (r"okipage|^ol ?\d", _own("pcl5 pclxl postscript")),
     (r"", LASER),
@@ -338,14 +355,18 @@ PANASONIC: List[Tuple[str, Answer]] = [
 KONICA: List[Tuple[str, Answer]] = [
     (r"\blpk", NINE),
     (r"pagepro (1[1-4]\d\d ?(w|mf))", _borrow("min12xxw")),
-    (r"magicolor (2[2-5]\d\d|16\d\d|46\d\d ?mf|54[34]0|7450 ?dl|4650 ?dl).*(w|dl|mf|en)?|color pageworks", _borrow(FOO + " or m2300w")),
+    (r"magicolor (2200|2300|2430) ?dl|color pageworks", _own("zjs", color=True, model="2300")),
+    (r"magicolor 2480", _own("lavaflow", color=True, model="2480")),
+    (r"magicolor (2490|2530|1600|1680|1690|4690)", _own("lavaflow", color=True, model="2530")),
+    (r"magicolor (2[2-5]\d\d|16\d\d|46\d\d ?mf|54[34]0|7450 ?dl|4650 ?dl).*(w|dl|mf|en)?", _borrow("m2300w or " + FOO)),
     (r"pagepro|pageworks|^sp ?\d", _own("pcl5 pclxl postscript")),
     (r"", PS_FIRST),
 ]
 
 DELL: List[Tuple[str, Answer]] = [
     (r"^(1100|1110|113[05]|123[05]|b116\d)", _borrow("SpliX, or Dell's driver", "A Samsung design.")),
-    (r"^(1250|1320|1350|1355|c16\d\d|c17\d\d|c525|e525|3010)", _borrow(FOO + " (foo2hbpl2), or Dell's driver", "A Fuji Xerox design.")),
+    (r"^1355", _own("hbpl", "A Fuji Xerox design.", color=True)), (r"^c1765", _own("hbpl", "A Fuji Xerox design.", color=True)),
+    (r"^(1250|1320|1350|c16\d\d|c17\d\d|c525|e525|3010)", _borrow(FOO + " (foo2hbpl1), or Dell's driver", "A Fuji Xerox design.")),
     (r"^([av]\d{3}|v\d|p[57]\d\d|7\d\d\b|8\d\d\b|9\d\d\b|photo)", _borrow("Dell's driver", "A Lexmark inkjet.")),
     (r"", LASER),
 ]
@@ -418,7 +439,7 @@ RULES: Dict[str, List[Tuple[str, Answer]]] = {
     "Tally": [(r"\bmt ?9\d\d|\bt ?9\d\d\d|\bln ?\d|\bml ?\d{3}|laser", _own("pcl5 pclxl postscript")), (r"22[246]\d|26[67]\d|24.?pin|2365|2380", TWENTY_FOUR), (r"", _own("proprinter escp9"))],
     "Texas Instruments": [(r"micro ?(laser|writer)", _own("postscript pcl5")), (r"", _own("escp9 proprinter"))],
     "Olivetti": [(r"\bjp ?\d", _own("pcl3")), (r"\bpr ?-?2|\bdm ?\d|\bpr ?40", _own("proprinter escp24")), (r"\bpg ?\d", _own("pcl5 pclxl")),
-                 (r"prt ?\d|receipt", RECEIPT), (r"d-?color (p?1[46]0|p12)w", _borrow(FOO + " (foo2hiperc)")), (r"", replace(LASER, languages=("pcl5", "pclxl", "postscript")))],
+                 (r"prt ?\d|receipt", RECEIPT), (r"d-?color p?160 ?w", _own("hiperc", color=True)), (r"d-?color (p?140|p12)w", _borrow(FOO + " (foo2hiperc)")), (r"", replace(LASER, languages=("pcl5", "pclxl", "postscript")))],
     "Alps": [(r"", _borrow("Foomatic (ppmtomd)"))],
     "Pantum": [(r"[bp]m?(3[03]|33|5[1-5]|7[1-3]|8)\d\d|cp\d|cm\d", LASER),
                (r"", _borrow("Pantum's driver", "Host-based. The models with Wi-Fi or a network socket take AirPrint."))],
@@ -467,7 +488,9 @@ RULES: Dict[str, List[Tuple[str, Answer]]] = {
     "Roland": [(r"\b(dxy|dpx|gx|cx|px|pnc|cm|stika|camm)", PEN), (r"", _borrow("Roland's VersaWorks"))],
     "Mimaki": [(r"\bcg|plotter", PEN), (r"", _borrow("Mimaki's RasterLink"))],
     "Sony": [(r"ijp", _own("pcl3")), (r"", DYE_SUB)],
-    "Generic": [(r"\bgdi\b", _borrow("Foomatic (gdi)")), (r"\b(oakt|zjstream|xqx|hbpl|hiperc|slx)\b", _borrow(FOO)), (r"esc/?pos|esc pos|receipt", RECEIPT), (r"tspl", TSPL), (r"zpl", _own("zpl")), (r"\bepl", _own("epl2")), (r"cpcl", _own("cpcl")),
+    "Generic": [(r"\bgdi\b", _borrow("Foomatic (gdi)")), (r"\bzjstream\b", _own("zjs")),
+                *((r"\b%s\b" % name, _own(name)) for name in ("oakt", "xqx", "hbpl", "hiperc", "slx", "qpdl", "lavaflow")),
+                (r"esc/?pos|esc pos|receipt", RECEIPT), (r"tspl", TSPL), (r"zpl", _own("zpl")), (r"\bepl", _own("epl2")), (r"cpcl", _own("cpcl")),
                 (r"sbpl", _own("sbpl")), (r"\bdpl", _own("dpl")), (r"postscript|\bps\b", PS), (r"pcl ?6|pcl ?xl", _own("pclxl")),
                 (r"pcl ?3|deskjet", _own("pcl3")), (r"pcl", _own("pcl5")), (r"ibm", IBM), (r"24.?pin", TWENTY_FOUR), (r"esc p|dot matrix|9.?pin", NINE),
                 (r"hp-?gl|plotter", PEN), (r"text", _own("text")), (r"pdf", _own("pdf")), (r"braille", BRAILLE)],
@@ -633,6 +656,12 @@ def lookup(text: str) -> Optional[Answer]:
     if found and not found.languages:
         found = replace(found, device=ghostscript_device(brand, rest))
     return found
+
+
+def forgets_firmware(text: str) -> bool:
+    """True for the few HP lasers that have to be sent their firmware after every start (see firmware.py)."""
+    a = lookup(text)
+    return bool(a and a.note == FIRMWARE)
 
 
 def ghostscript_device(brand: str, rest: str) -> str:

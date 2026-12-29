@@ -70,6 +70,9 @@ def recognize(did: Dict[str, str]) -> Dict[str, Any]:
         # HP's inkjets call their language plain "PCL", but they mean PCL 3.  Many also list formats meant for
         # printing over a network; on a cable, what HP's own driver sends is the safer choice.
         out.update(language=known.language, why="HP's own driver uses this language for this family")
+    elif known.language and known.known and _hosted(said) and _hosted(known.language):
+        # These printers call several formats by one name, so the model decides.
+        out.update(language=known.language, why="%s printers of this family speak it" % known.brand)
     elif not said and known.language and not (private and not known.known):
         out.update(language=known.language, why="%s printers of this family speak it" % known.brand if known.known else
                    "most %s printers speak it" % known.brand)
@@ -79,6 +82,10 @@ def recognize(did: Dict[str, str]) -> Dict[str, Any]:
         out["driver"], out["device"] = known.driver, known.device
         out["why"] = " ".join(x for x in (known.note, why if private else "") if x) or why
     return out
+
+
+def _hosted(lang: Optional[str]) -> bool:
+    return bool(lang) and langs.get(lang).group == "Host-based lasers"
 
 
 def identify(uri: str) -> Dict[str, Any]:
@@ -196,11 +203,13 @@ def _from_bonjour(f: mdns.Found) -> Optional[Dict[str, Any]]:
 
 def _or_by_name(lang: Optional[str], why: str, did: Dict[str, str], model: str) -> Tuple[Optional[str], str, Dict[str, Any]]:
     """An announcement that names no language still has a name, and the guide may know it."""
-    if lang:
+    if lang and not _hosted(lang):
         return lang, why, {}
     got = recognize(did if did.get("MDL") else {"MDL": clean(model)})
-    return got["language"], got["why"], {"driver": got["driver"], "device": got["device"],
-                                         "driver_needed": not got["language"] and bool(got["driver"])}
+    if lang and not got["language"]:
+        return lang, why, {}
+    return got["language"], got["why"], dict(got["settings"], driver=got["driver"], device=got["device"],
+                                             driver_needed=not got["language"] and bool(got["driver"]))
 
 
 def by_radio(seconds: float) -> List[Dict[str, Any]]:

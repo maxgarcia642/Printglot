@@ -7,8 +7,9 @@ import shutil
 import sys
 from typing import Iterator, Tuple
 
-from . import langs
+from . import guide, langs
 from .config import Printer
+from .deviceid import make_and_model
 from .discovery import identify, is_open, probe
 from .errors import PrintglotError
 from .langs import external
@@ -96,6 +97,10 @@ def printer(p: Printer) -> Iterator[Tuple[str, str]]:
         did = link.device_id()
         yield (GOOD, "Connected: %s %s" % (did.get("MFG", ""), did.get("MDL", ""))) if did else (
             WARN, "The printer is not connected, is off, or does not identify itself")
+        if did and "FWVER" not in did and guide.forgets_firmware(make_and_model(did)):
+            yield (NOTE, "It has no firmware at the moment. Printglot sends it with the next job.") if p.options.get("firmware") else (
+                BAD, "It has no firmware, which it forgets whenever it is switched off, and prints nothing without it. HP's driver or HPLIP "
+                "sends it. Printglot does too: printglot set %s --option firmware=FILE" % p.id)
     elif link.scheme == "file":
         yield GOOD, "Output is saved under %s" % link.path
     else:

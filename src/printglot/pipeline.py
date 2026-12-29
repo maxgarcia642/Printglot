@@ -7,7 +7,7 @@ import tempfile
 from dataclasses import replace
 from typing import Callable, Iterator, Optional
 
-from . import langs, rasterfmt
+from . import firmware, langs, rasterfmt
 from .config import Printer
 from .errors import DocumentError, LanguageError, PrintglotError, SendFailed, Unreachable
 from .media import lookup
@@ -114,6 +114,8 @@ def translate(printer: Printer, path: str, fmt: str, job: JobOptions,
 
 def _translate(printer: Printer, lang, path: str, fmt: str, job: JobOptions, on_page) -> Iterator[bytes]:
     media = lookup(job.media or printer.media or lang.default_media)
+    if job.duplex and not lang.two_sided(printer):
+        job = replace(job, sides=ONE_SIDED)                 # so no page is drawn as the back of another
     with Document(path, fmt, media) as doc:
         def counted(pages):
             for i, p in enumerate(pages, 1):
@@ -174,6 +176,7 @@ def print_file(printer: Printer, path: str, job: JobOptions, fmt: Optional[str] 
     if ticket:
         link.print_again(make, ctx, printer.caps)
         return ctx
+    firmware.wake(printer, link, ctx)
     repeat = job.copies if lang.group == "Driverless" and ctx.content_type == content_type(printer) else 1
     for _ in range(max(1, repeat)):
         link.send(make(), ctx)

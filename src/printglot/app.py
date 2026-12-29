@@ -36,6 +36,7 @@ from .worker import run_job
 PORT = 8631
 EDITABLE = ("name", "uri", "language", "location", "dpi", "color", "duplex", "media", "media_ready", "options",
             "shared", "accepting", "make_model")
+OWNER_ONLY = ("driver", "firmware")                     # options that name a file or a program on this computer
 
 
 class App:
@@ -308,7 +309,7 @@ class App:
                 raise PrintglotError("A printer's name, language and model are written as text.")
             return self.view(self.add(uri, name, language, (model or "")[:120] or None, **self._safe(f)))
         if what == ("PUT", "printers", 2):
-            f = self._safe(self._fields(body))
+            f = self._safe(self._fields(body), self.store.need(parts[1]).options)
             self._from_afar(str(f.get("uri", "")), local)
             return self.view(self.edit(parts[1], f))
         if what == ("DELETE", "printers", 2):
@@ -353,10 +354,13 @@ class App:
             raise PrintglotError("An address of that kind can only be set on the computer that runs %s." % PRODUCT)
 
     @staticmethod
-    def _safe(f: Dict[str, Any]) -> Dict[str, Any]:
-        """The web page may not choose drivers or files: those can run programs or overwrite things."""
-        if isinstance(f.get("options"), dict) and "driver" in f["options"]:
-            raise PrintglotError("Set drivers from the command line, where their source can be checked.")
+    def _safe(f: Dict[str, Any], now: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """The web page may not choose drivers or files: those can run programs or overwrite things.
+
+        `now` holds the options the printer has.  A page that sends them back unchanged chooses nothing.
+        """
+        if isinstance(f.get("options"), dict) and any(k in f["options"] and f["options"][k] != (now or {}).get(k) for k in OWNER_ONLY):
+            raise PrintglotError("Set drivers and firmware from the command line, where their source can be checked.")
         return {k: v for k, v in f.items() if k in EDITABLE}
 
     def _upload(self, parts, q, body) -> Any:

@@ -88,15 +88,22 @@ COMMAND_MAP: List[Tuple[str, str]] = [
     (r"^HPGL2?$|^HP-GL", "hpgl"),
     (r"^URF$", "urf"),
     (r"^PWG", "pwg"),
+    (r"^XQX$", "xqx"),
+    (r"^HIPERC", "hiperc"),
+    (r"^LAVAFLOW$", "lavaflow"),
+    (r"^OAKRAS$|^OAKT$", "oakt"),
 ]
 
 # Host-based languages: the PC's driver does all the work and the format is
-# private.  These need an existing driver (see langs/external.py).
+# private.  Several makers use one name for formats that differ from model to
+# model (langs/hostlaser.py writes some of them), so the name alone does not
+# settle it.  The guide decides by model; the rest need an existing driver
+# (see langs/external.py).
 HOST_BASED = {
     "SPL": "Samsung SPL", "SPLC": "Samsung SPL-C", "QPDL": "Samsung QPDL", "GDI": "generic GDI",
     "HBP": "Brother host-based", "ZJS": "ZjStream", "ACL": "ZjStream variant",
-    "HBPL": "HBPL", "CAPT": "Canon CAPT", "LAVAFLOW": "Oki LavaFlow", "HIPERC": "Oki Hiper-C",
-    "LIPSLX": "Canon LIPS LX", "UFRII": "Canon UFR II", "XQX": "HP XQX", "LIDIL": "HP LIDIL",
+    "HBPL": "HBPL", "CAPT": "Canon CAPT",
+    "LIPSLX": "Canon LIPS LX", "UFRII": "Canon UFR II", "LIDIL": "HP LIDIL",
     "DPL": "Dell's own DPL", "BJRASTER3": "Canon BJ Raster", "BJL": "Canon BJL", "IVEC": "Canon IVEC", "PRESCRIBE": "Kyocera",
 }
 

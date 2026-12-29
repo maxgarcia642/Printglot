@@ -41,6 +41,10 @@ class Language:
     def is_color(self, printer, job: JobOptions) -> bool:
         return bool(self.color_mode) and printer.color is not False and job.color != "monochrome"
 
+    def two_sided(self, printer) -> bool:
+        """Whether this printer can be told to print on both sides of a sheet."""
+        return self.duplex
+
     def media(self, printer, job: JobOptions) -> Media:
         m = lookup(job.media or printer.media or self.default_media)
         if self.roll and not m.is_roll and m.name not in self.media_names:

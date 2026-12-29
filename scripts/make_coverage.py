@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from printglot import __version__, langs                       # noqa: E402
 from printglot.transports import transports                    # noqa: E402
 
-evidence = json.loads((ROOT / "docs" / "test-evidence.json").read_text())
+evidence = json.loads((ROOT / "docs" / "test-evidence.json").read_text(encoding="utf-8"))
 NAMES = {"windows:raw-queue": "Raw data through a Windows print queue", "windows:driver": "Pages drawn through a Windows driver",
          "windows:com-lpt": "COM and LPT ports", "windows:service": "The service tests",
          "windows:no-console": "The service without a console window, as the installer starts it",
@@ -73,5 +73,6 @@ out += ["", "## Service and Windows", "", row("Part", "Checked by"), row("---", 
 for key, title in NAMES.items():
     seen, _ = checks(key)
     out.append(row(title, ("; ".join(seen) if seen else "**Not tested**") + "."))
-(ROOT / "docs" / "coverage.md").write_text("\n".join(out) + "\n")
+with open(ROOT / "docs" / "coverage.md", "w", encoding="utf-8", newline="\n") as f:      # the same bytes on every system
+    f.write("\n".join(out) + "\n")
 print("docs/coverage.md: %d languages: %d other software, %d proven decoder, %d own decoder" % (total, *tally[::-1]))

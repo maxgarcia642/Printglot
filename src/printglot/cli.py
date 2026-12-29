@@ -11,7 +11,7 @@ import textwrap
 import threading
 from typing import Any
 
-from . import PRODUCT, __version__, doctor, langs
+from . import PRODUCT, __version__, doctor, firmware, langs
 from .app import PORT, App, page_ranges
 from .config import Store
 from .discovery import discover, identify, probe
@@ -32,6 +32,9 @@ def _options(items):
         if not eq or not k.strip():
             raise PrintglotError("Write options as name=value, for example --option cut=false")
         out[k.strip()] = v.strip()
+    if out.get("firmware"):                             # the service runs in another folder, so it needs the whole path
+        out["firmware"] = os.path.abspath(os.path.expanduser(out["firmware"]))
+        firmware.read(out["firmware"])                  # says so now when it is not a firmware file
     return out
 
 

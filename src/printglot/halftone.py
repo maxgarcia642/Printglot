@@ -36,8 +36,7 @@ def to_bilevel(img: Image.Image, method: str = "auto", dpi: int = 300) -> Image.
         for r in range(8):
             line = np.tile(_THRESH[r], w // 8 + 1)[:w]
             np.greater(a[r::8], line, out=out[r::8])
-        return Image.fromarray(np.where(out, 255, 0).astype(np.uint8)).convert(
-            "1", dither=Image.Dither.NONE)
+        return Image.fromarray(out.view(np.uint8) * np.uint8(255)).convert("1", dither=Image.Dither.NONE)
     raise ValueError("unknown halftone method: %s" % method)
 
 
@@ -59,7 +58,7 @@ def separate(img: Image.Image, method: str = "auto", dpi: int = 300, black: bool
     a = np.asarray(img.convert("RGB"))
     cmy = 255 - a
     if black:
-        k = cmy.min(axis=2)
+        k = np.minimum(np.minimum(cmy[:, :, 0], cmy[:, :, 1]), cmy[:, :, 2])
         # Full gray replacement: neutral text prints with black ink only.
         planes = [k] + [cmy[:, :, i] - k for i in range(3)]
     else:
