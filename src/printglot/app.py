@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import socket
 import sys
 import tempfile
@@ -15,7 +16,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import PRODUCT, __version__, guide, langs, mdns
+from . import PRODUCT, __version__, guide, langs, mdns, qr
 from .config import Printer, Store
 from .deviceid import clean
 from .discovery import discover, identify, probe, recognize
@@ -23,13 +24,13 @@ from .errors import PrintglotError
 from .guide import find
 from .httpd import make_server
 from .intake import Folder, parse_port_map, start_lpd, start_raw
-from .ipp.server import IppService, Offer
+from .ipp.server import IppService, Offer, from_network
 from .langs import external
 from .page import LONG_EDGE, ONE_SIDED, SHORT_EDGE, JobOptions
 from .pipeline import content_type
 from .render import sniff
-from .spool import Spooler
-from .testpage import test_page
+from .spool import Job, Spooler
+from .testpage import sign, test_page
 from .transports import Sending, transports
 from .worker import run_job
 
@@ -287,6 +288,8 @@ class App:
             return self.state()
         if what == ("GET", "log", 1):
             return {"lines": list(self.lines)}
+        if what == ("GET", "phone", 2):
+            return self.phone(parts[1])
         if what == ("GET", "languages", 1):
             return [{"id": x.id, "title": x.title, "group": x.group, "examples": x.examples,
                      "options": x.options} for x in langs.everything()]
@@ -315,12 +318,13 @@ class App:
         if what == ("DELETE", "printers", 2):
             self.remove(parts[1])
             return {"ok": True}
-        if what == ("POST", "test", 2):
+        if what in (("POST", "test", 2), ("POST", "sign", 2)):
             p = self.store.need(parts[1])
+            title, page = ("Test page", test_page(p)) if parts[0] == "test" else ("Sign for phones", sign(p, self.phone(p.id)["address"]))
             with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
-                f.write(test_page(p))
+                f.write(page)
             try:
-                return self.spooler.submit_file(p, f.name, JobOptions(title="Test page", user="you"), "application/pdf").as_dict()
+                return self.spooler.submit_file(p, f.name, JobOptions(title=title, user="you"), "application/pdf").as_dict()
             finally:
                 os.unlink(f.name)
         if what in (("POST", "print", 2), ("POST", "convert", 2)):
@@ -363,10 +367,11 @@ class App:
             raise PrintglotError("Set drivers and firmware from the command line, where their source can be checked.")
         return {k: v for k, v in f.items() if k in EDITABLE}
 
-    def _upload(self, parts, q, body) -> Any:
-        """A document from the web page: print it, or give back a printer-ready file."""
+    @staticmethod
+    def _wishes(q: Dict[str, str], user: str) -> JobOptions:
+        """The settings a page sends along with a document."""
         title = clean(os.path.basename(q.get("name", "")), 150) or "Uploaded document"
-        o = JobOptions(title=title, user="you")
+        o = JobOptions(title=title, user=user)
         o.copies = max(1, min(999, int(q.get("copies", 1))))
         o.sides = q.get("sides", ONE_SIDED) if q.get("sides") in (ONE_SIDED, LONG_EDGE, SHORT_EDGE) else ONE_SIDED
         o.color = q.get("color") if q.get("color") in ("auto", "color", "monochrome") else "auto"
@@ -377,9 +382,12 @@ class App:
             o.media = lookup(q["media"]).name
         if q.get("pages"):
             o.page_ranges = page_ranges(q["pages"])
+        return o
+
+    def _receive(self, body) -> str:
+        """Save an uploaded document.  Returns where."""
         self.spooler.check_room()
-        path = self.spooler.spool_path()
-        size = 0
+        path, size, checked = self.spooler.spool_path(), 0, 0
         try:
             with open(path, "wb") as f:
                 while True:
@@ -389,9 +397,22 @@ class App:
                     size += len(b)
                     if size > 1_000_000_000:
                         raise PrintglotError("That file is too large.")
+                    if size - checked > 64_000_000:
+                        self.spooler.check_room()
+                        checked = size
                     f.write(b)
             if not size:
                 raise PrintglotError("The file is empty.")
+            return path
+        except BaseException:
+            os.unlink(path)
+            raise
+
+    def _upload(self, parts, q, body) -> Any:
+        """A document from the control page: print it, or give back a printer-ready file."""
+        o = self._wishes(q, "you")
+        path = self._receive(body)
+        try:
             if parts[0] == "print":
                 p = self.store.need(parts[1])
                 job = self.spooler.create(p, o)
@@ -414,10 +435,79 @@ class App:
             finally:
                 os.unlink(made)
             from .transports.ports import File
-            return data, "application/octet-stream", os.path.splitext(title)[0] + File.EXT.get(content_type(p), "." + lang.id)
+            return data, "application/octet-stream", os.path.splitext(o.title)[0] + File.EXT.get(content_type(p), "." + lang.id)
         finally:
             if path and os.path.exists(path):
                 os.unlink(path)
+
+    # ------------------------------------------------------------ the page that phones print from (see httpd.py)
+    def phone(self, pid: str) -> Dict[str, Any]:
+        """Where that page is, for the owner to show to other people."""
+        if self.settings.get("no_print_page"):
+            raise LookupError("The page for phones is switched off.")
+        address = "%s#%s" % (self.print_page(), self.store.need(pid).id)
+        return {"address": address, "qr": qr.svg(address)}
+
+    def print_page(self) -> str:
+        return "%s://%s/print" % (self.service.base[0], self._shown_host())
+
+    def guest(self, method: str, parts: List[str], q: Dict[str, str], body, who: str) -> Any:
+        """One request from the page that any device on the network may open.
+
+        It can do no more than the same device can do over IPP: see the shared printers, print on them,
+        and follow or cancel a job.  Of the jobs it knows only those it sent, each by a key nobody can guess.
+        """
+        if self.settings.get("no_print_page"):
+            raise PrintglotError("Printing from the browser is switched off on this computer.")
+        what = (method, *parts[:1], len(parts))
+        if what == ("GET", "printers", 1):
+            return {"printers": [self._brief(p) for p in self.store.all() if p.shared], "office": bool(self.settings.get("office_from_network"))}
+        if what == ("POST", "print", 2):
+            return self._from_guest(parts[1], q, body, who)
+        if parts[:1] == ["jobs"] and len(parts) > 1:
+            job = self.spooler.by_key(parts[1])
+            if not job:
+                raise LookupError("There is no such job.")
+            if what == ("GET", "jobs", 2):
+                return self._followed(job)
+            if what == ("POST", "jobs", 3) and parts[2] == "cancel":
+                self.spooler.cancel(job)
+                return self._followed(job)
+        raise LookupError("Nothing here.")
+
+    def _brief(self, p: Printer) -> Dict[str, Any]:
+        """What other devices may know about a printer.  Its own address and settings are not among it."""
+        o, busy = Offer(p), self.spooler.busy(p.id)
+        return {"id": p.id, "name": p.name, "location": p.location, "color": o.color, "duplex": o.duplex, "kind": o.kind, "accepting": p.accepting,
+                "state": "stopped" if busy and busy.state == 6 else "printing" if busy else "ready",
+                "waiting": sum(1 for j in self.spooler.jobs(p.id) if not j.done), "media": [[m.name, m.title] for m in o.media], "media_default": o.default}
+
+    def _followed(self, j: Job) -> Dict[str, Any]:
+        """A job as its sender sees it."""
+        d = dict(j.as_dict(), key=j.key, message=j.told(self.store.get(j.printer_id)))
+        return {k: d[k] for k in ("key", "title", "state", "message", "printer", "created", "pages", "total", "copies")}
+
+    def _from_guest(self, pid: str, q: Dict[str, str], body, who: str) -> Dict[str, Any]:
+        p = self.store.get(pid)
+        if not p or not p.shared:
+            raise LookupError("There is no printer at that address.")
+        if not p.accepting:
+            raise PrintglotError("The printer '%s' is not accepting jobs right now." % p.name)
+        offer, o = Offer(p), self._wishes(q, "web page, " + who)
+        if o.media and o.media not in [m.name for m in offer.media]:
+            raise PrintglotError("This printer does not take that paper.")
+        if not offer.duplex:
+            o.sides = ONE_SIDED
+        path = self._receive(body)
+        try:
+            fmt = from_network(path, self.settings)
+            job = self.spooler.create(p, o, fmt)
+        except BaseException:
+            os.unlink(path)
+            raise
+        job.key = secrets.token_urlsafe(16)
+        self.spooler.attach(job, path, fmt)
+        return self._followed(job)
 
 
 def page_ranges(text: str) -> List[tuple]:

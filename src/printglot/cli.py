@@ -88,6 +88,8 @@ def c_serve(a):
     print("  Control page:  http://localhost:%d" % app.port)
     if app.share:
         print("  Shared with this network%s." % (" and announced over Bonjour" if app.responder else ""))
+        if not app.store.settings.get("no_print_page"):
+            print("  Phones print from:  %s" % app.print_page())
     else:
         print("  Only this computer can print. Add --share to let phones and other computers in.")
     for p in app.store.all():
@@ -170,6 +172,7 @@ SETTINGS = {
     "default": ("name", "The printer that is used when an address names none."),
     "office_from_network": ("yes/no", "Open office documents and web pages that other devices send, with LibreOffice on this computer."),
     "strict_users": ("yes/no", "Only the person who sent a job may cancel it."),
+    "no_print_page": ("yes/no", "Switch off the page from which other devices print in their browser. They can still add the printers."),
     "allowed_hosts": ("names", "Other names this computer is reached by, with commas between them, when the control page says to "
                                "open it as http://localhost."),
     "announce_mopria": ("yes/no", "Tell Windows that this is a Mopria printer. It is not certified; see docs/testing.md."),

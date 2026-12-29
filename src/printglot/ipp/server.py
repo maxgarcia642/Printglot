@@ -18,7 +18,7 @@ from typing import Any, BinaryIO, Callable, Dict, List, Optional, Tuple
 from .. import PRODUCT, langs
 from ..config import Printer
 from ..deviceid import clean
-from ..errors import PrintglotError
+from ..errors import DocumentError, PrintglotError
 from ..media import SIZES, Media, from_size, lookup
 from ..page import LONG_EDGE, ONE_SIDED, SHORT_EDGE, JobOptions
 from ..render import JPEG, OCTET, OFFICE_TYPES, PDF, PNG, PWG, TEXT, URF, find_program, sniff
@@ -75,6 +75,22 @@ class Reply(Exception):
     def __init__(self, status: int, message: str = "", unsupported: Optional[List[c.Attr]] = None):
         super().__init__(message)
         self.status, self.message, self.unsupported = status, message, unsupported
+
+
+def from_network(path: str, settings: Dict[str, Any]) -> str:
+    """What kind of document another device has sent.  Raises when it is none that may be opened here."""
+    try:
+        real = sniff(path)
+    except PrintglotError:
+        real = OCTET
+    if real == OCTET:
+        raise DocumentError("Printglot does not recognize this kind of document.")
+    if real in OFFICE_TYPES and not settings.get("office_from_network"):
+        # Opening one starts LibreOffice on this computer.  Any device on the network can send a job,
+        # so that is only done for documents that come from this computer itself.
+        raise DocumentError("Office documents and web pages are not accepted over the network. "
+                            "Print from the program that made the document, or save it as a PDF first.")
+    return real
 
 
 # ---------------------------------------------------------------- what each printer offers
@@ -472,19 +488,10 @@ class IppService:
         if fmt != OCTET:
             return fmt
         try:
-            real = sniff(path)
-        except PrintglotError:
-            real = OCTET
-        if real == OCTET:
+            return from_network(path, self.settings)
+        except DocumentError as e:
             os.unlink(path)
-            raise Reply(BAD_FORMAT, "Printglot does not recognize this kind of document.")
-        if real in OFFICE_TYPES and not self.settings.get("office_from_network"):
-            # Opening one starts LibreOffice on this computer.  Any device on the network can send a job,
-            # so that is only done for documents that come from this computer itself.
-            os.unlink(path)
-            raise Reply(BAD_FORMAT, "Office documents and web pages are not accepted over the network. "
-                                    "Print from the program that made the document, or save it as a PDF first.")
-        return real
+            raise Reply(BAD_FORMAT, str(e))
 
     def _create(self, p, job, req, op, body):
         self._accepting(p)
@@ -595,7 +602,7 @@ class IppService:
             c.integer("job-printer-up-time", up(time.time())), c.uri("job-printer-uri", self.printer_uri(p)),
             c.name_("job-name", j.options.title), c.name_("job-originating-user-name", j.options.user),
             c.enum("job-state", j.state), c.keyword("job-state-reasons", reason),
-            c.text("job-state-message", j.message),
+            c.text("job-state-message", j.told(p)),
             c.integer("time-at-creation", up(j.created)),
             c.integer("time-at-processing", up(j.started)) if j.started else c.no_value("time-at-processing"),
             c.integer("time-at-completed", up(j.finished)) if j.finished else c.no_value("time-at-completed"),
@@ -621,9 +628,9 @@ class IppService:
     def _state(self, p: Printer) -> Tuple[int, str, str]:
         j = self.spooler.busy(p.id)
         if j and j.state == STOPPED:
-            return 5, "connecting-to-device", j.message
+            return 5, "connecting-to-device", j.told(p) or "Not answering."
         if j:
-            return 4, "none", j.message or "Printing."
+            return 4, "none", j.told(p) or "Printing."
         return (3, "none", "Ready.") if p.accepting else (5, "paused", "Not accepting jobs.")
 
     def _config_time(self, p: Printer) -> float:

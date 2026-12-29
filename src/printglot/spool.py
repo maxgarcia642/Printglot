@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import contextlib
+import hmac
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -42,10 +44,16 @@ class Job:
         self.arriving = False             # its document is being received right now
         self.touched = time.monotonic()   # when its sender was last heard from
         self.ticket = None                # the client's original job attributes
+        self.key = ""                     # what a page needs to know to follow this job
 
     @property
     def done(self) -> bool:
         return self.state in FINAL
+
+    def told(self, printer: Optional[Printer]) -> str:
+        """The message as other devices get it.  Where this computer keeps its files is not for them to know."""
+        saves = printer is not None and printer.uri.lower().startswith("file:")
+        return "" if saves and re.search(r"[/\\]", self.message) else self.message
 
     def as_dict(self) -> dict:
         return {"id": self.id, "printer": self.printer_id, "title": self.options.title, "user": self.options.user,
@@ -178,6 +186,12 @@ class Spooler:
     def get(self, jid: int) -> Optional[Job]:
         with self._lock:
             return self._jobs.get(jid)
+
+    def by_key(self, key: str) -> Optional[Job]:
+        """The job a page may follow.  Every key is compared in full, so timing says nothing about it."""
+        with self._lock:
+            found = [j for j in self._jobs.values() if j.key and hmac.compare_digest(j.key.encode(), key.encode())]
+        return found[0] if found else None
 
     def jobs(self, printer_id: Optional[str] = None) -> List[Job]:
         self._expire()

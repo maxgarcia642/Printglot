@@ -1,53 +1,8 @@
 "use strict";
 
-// ------------------------------------------------------------ small helpers
+// The control page, for the computer that Printglot runs on. Its helpers are in common.js.
 
-const $ = (selector, root = document) => root.querySelector(selector);
-
-/** Build an element. Text always goes in as text, so nothing a printer says can become markup. */
-function h(tag, props = {}, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else if (k in e && typeof v !== "string") e[k] = v;
-    else e.setAttribute(k, v === true ? "" : v);
-  }
-  e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
-  return e;
-}
-
-async function call(method, path, body) {
-  let r;
-  try {
-    r = await fetch("/api/" + path, {
-      // Only this page can add the header, so no other web page can speak to the service.
-      method, body, cache: "no-store", headers: { "X-Printglot": "1" },
-    });
-  } catch {
-    throw new Error("Printglot is not running on this computer. Start it with: printglot serve");
-  }
-  if ((r.headers.get("Content-Type") || "").startsWith("application/json")) {
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.error || "Printglot could not do that.");
-    return data;
-  }
-  if (!r.ok) throw new Error("Printglot could not do that.");
-  const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "");
-  return { blob: await r.blob(), name: name ? name[1] : "print.prn" };
-}
-
-let quiet;
-function say(text) {
-  $("#say").textContent = text;
-  clearTimeout(quiet);
-  quiet = setTimeout(() => { $("#say").textContent = ""; }, 7000);
-}
-
-const size = (n) => n < 1000 ? n + " bytes" : n < 1e6 ? Math.round(n / 1e3) + " KB" : (n / 1e6).toFixed(1) + " MB";
 const OWNER_ONLY = ["driver", "firmware"];     // options that name a file on this computer are set on the command line
-const pick = (label, id, choices, value) => h("div", { class: "field" }, h("label", { for: id }, label),
-  h("select", { id }, choices.map(([v, t]) => h("option", { value: v, selected: v === value }, t))));
 
 // ------------------------------------------------------------ what the page knows
 
@@ -98,7 +53,7 @@ function drawMain() {
         h("p", {}, [p.make_model && p.make_model !== p.name ? p.make_model + ". " : "", "Speaks " + p.language_title + ". ",
           p.color_now ? "Color" : "Black only", p.duplex_now ? ", two-sided." : "."])),
       h("div", { class: "tools" },
-        h("button", { type: "button", class: "text", onclick: testPage }, "Print a test page"),
+        h("button", { type: "button", class: "text", onclick: () => order("test", "Test page sent.") }, "Print a test page"),
         h("button", { type: "button", class: "text", onclick: () => openSettings(p) }, "Settings"))),
     h("div", { class: "feeder" },
       h("label", { class: "sheet", id: "sheet" },
@@ -107,8 +62,7 @@ function drawMain() {
     h("div", { class: "ticket" },
       h("div", { class: "field" }, h("label", { for: "copies" }, "Copies"),
         h("input", { id: "copies", type: "number", min: "1", max: "999", value: "1", inputmode: "numeric" })),
-      pick("Sides", "sides", p.duplex_now ? [["one-sided", "One side"], ["two-sided-long-edge", "Both, like a book"],
-        ["two-sided-short-edge", "Both, like a notepad"]] : [["one-sided", "One side"]], "one-sided"),
+      pick("Sides", "sides", p.duplex_now ? SIDES : SIDES.slice(0, 1), "one-sided"),
       pick("Color", "color", p.color_now ? [["auto", "In color"], ["monochrome", "Black only"]] : [["auto", "Black only"]], "auto"),
       h("div", { class: "field" }, h("label", { for: "pages" }, "Pages"), h("input", { id: "pages", placeholder: "All, or 1-3,7" })),
       pick("Paper", "media", paper, "")),
@@ -181,24 +135,12 @@ async function saveFile() {
   $("#save").disabled = files.length !== 1;
 }
 
-async function testPage() {
-  try { await call("POST", "test/" + encodeURIComponent(current().id)); say("Test page sent."); refresh(); } catch (e) { say(e.message); }
+/** Print something that Printglot draws itself. */
+async function order(what, done) {
+  try { await call("POST", what + "/" + encodeURIComponent(current().id)); say(done); refresh(); } catch (e) { say(e.message); }
 }
 
 // ------------------------------------------------------------ jobs
-
-function wording(j) {
-  const pages = j.pages === 1 ? "1 page" : j.pages + " pages";
-  switch (j.state) {
-    case "waiting": return "Waiting";
-    case "receiving": return "Receiving the document";
-    case "printing": return j.message || (j.pages ? "Printing page " + j.pages + (j.total ? " of " + j.total : "") : "Preparing");
-    case "stopped": return j.message;
-    case "done": return j.message || (j.pages ? "Done, " + pages + (j.copies > 1 ? ", " + j.copies + " copies" : "") : "Done");
-    case "canceled": return "Canceled";
-    default: return j.message || "Failed";
-  }
-}
 
 function drawJobs() {
   const p = current();
@@ -207,12 +149,11 @@ function drawJobs() {
   if (key === jobsShown || !$("#jobs")) return;
   jobsShown = key;
   const rows = jobs.map((j) => {
-    const live = ["waiting", "receiving", "printing", "stopped"].includes(j.state);
     const at = new Date(j.created * 1000);
     return h("li", { class: known && !known.has(j.id) ? "new" : null },
       h("time", { datetime: at.toISOString() }, at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })),
       h("div", {}, h("b", {}, j.title), h("em", { class: j.state === "failed" || j.state === "stopped" ? "bad" : null }, wording(j))),
-      live && h("button", { type: "button", class: "text", onclick: () => stopJob(j) }, "Cancel"));
+      live(j) && h("button", { type: "button", class: "text", onclick: () => stopJob(j) }, "Cancel"));
   });
   while (rows.length < 4) rows.push(h("li", { class: "none" }, rows.length ? "\u00a0" : "Nothing printed yet. Jobs from this page and from other devices are listed here."));
   $("#jobs").replaceChildren(...rows);
@@ -273,11 +214,18 @@ function connect(p) {
     $("[aria-selected=true]", tabs).focus();
   });
   show(system);
+  const phone = h("div", { class: "phone", hidden: true });
+  if (state.shared && p.shared) call("GET", "phone/" + encodeURIComponent(p.id)).then((page) => {
+    fill(phone, h("img", { src: "data:image/svg+xml," + encodeURIComponent(page.qr), alt: "QR code of the address beside it", width: 160, height: 160 }),
+      h("div", {}, h("p", {}, "Phones can print without adding a printer. Scan the code, or open this address on any device on this network:"), copyable(page.address),
+        h("button", { type: "button", class: "text", onclick: () => order("sign", "The sign is on its way. Hang it next to the printer.") }, "Print a sign with this code")));
+    phone.hidden = false;
+  }).catch(() => {});                              // switched off
   return h("section", { class: "connect" }, h("h3", {}, "Print from your apps and other devices"),
     !state.shared && h("p", { class: "note" }, "Only this computer can print here right now. To let phones and other computers in, stop Printglot and start it with ",
       h("code", {}, "printglot serve --share"), "."),
     !p.shared && h("p", { class: "note" }, "This printer is hidden from other devices. Turn on sharing in its settings."),
-    tabs, panel);
+    phone, tabs, panel);
 }
 
 // ------------------------------------------------------------ dialogs

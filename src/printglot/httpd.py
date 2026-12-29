@@ -17,9 +17,12 @@ from .errors import PrintglotError
 from .transports import pickup
 
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"),
+          "/print": ("print.html", "text/html; charset=utf-8"), "/print.js": ("print.js", "text/javascript; charset=utf-8"),
+          "/common.js": ("common.js", "text/javascript; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
           "/icon-48.png": ("icon-48.png", "image/png"), "/icon-128.png": ("icon-128.png", "image/png"),
           "/icon-512.png": ("icon-512.png", "image/png"), "/favicon.ico": ("icon-48.png", "image/png")}
+FOR_ALL = ("print.html", "print.js", "common.js", "style.css")      # what other devices may see besides the icons
 
 
 class _Body:
@@ -115,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy",
-                         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+                         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
                          "connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
@@ -143,9 +146,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, _asset(name), kind, {"Cache-Control": "max-age=86400"})
             if not self._host_ok():
                 return self._error(421, "Open this page as http://localhost:%d" % self.app.port)
-            if not self._may_manage() and name != "style.css":
-                return self._send(200, _guest_page(self.app, self._named()), "text/html; charset=utf-8")
-            return self._send(200, _asset(name), kind, {"Cache-Control": "no-cache"})
+            if not self._may_manage() and name not in FOR_ALL:
+                name, kind = STATIC["/print"]
+            page = _print_page(self.app, self._named()) if name == "print.html" else _asset(name)
+            return self._send(200, page, kind, {"Cache-Control": "no-cache"})
         if path.startswith("/api/"):
             return self._api("GET", path)
         if path.startswith("/pickup/"):
@@ -216,18 +220,22 @@ class Handler(BaseHTTPRequestHandler):
     # ------------------------------------------------------------ control API
     def _api(self, method: str, path: str):
         body = _Body(self)
+        guest = path.startswith("/api/guest/")       # for the page that every device may open
         try:
             if not self._host_ok():
                 return self._refuse(body, 421, "Open this page as http://localhost:%d" % self.app.port)
-            if not self._may_manage():
+            if not (guest or self._may_manage()):
                 return self._refuse(body, 403, "Printers can only be managed on the computer running %s." % PRODUCT)
             if self.headers.get("X-Printglot") != "1":
                 # Other web pages cannot add this header, so they can neither send commands nor
                 # make this computer look around the network for them.
-                return self._refuse(body, 403, "This request did not come from the control page.")
+                return self._refuse(body, 403, "This request did not come from a page of %s." % PRODUCT)
             query = {k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()}
             parts = [unquote(p) for p in path[5:].strip("/").split("/")]
-            result = self.app.api(method, parts, query, body, local=self._local())
+            if guest:
+                result = self.app.guest(method, parts[1:], query, body, self.client_address[0].replace("::ffff:", ""))
+            else:
+                result = self.app.api(method, parts, query, body, local=self._local())
             if not body.drain():
                 self.close_connection = True
             if isinstance(result, tuple):            # a file to download
@@ -235,12 +243,12 @@ class Handler(BaseHTTPRequestHandler):
                 safe = re.sub(r"[^A-Za-z0-9._\- ]", "_", name)
                 return self._send(200, data, kind, {"Content-Disposition": 'attachment; filename="%s"' % safe})
             self._json(result)
-        except LookupError as e:
-            self._error(404, str(e).strip("'\"") or "Nothing here.")
-        except PrintglotError as e:
+        except (LookupError, PrintglotError) as e:       # a document may still be on its way
             body_ok = _quiet_drain(body)
             self.close_connection = self.close_connection or not body_ok
-            self._error(400, str(e))
+            if isinstance(e, PrintglotError):
+                return self._error(400, str(e))
+            self._error(404, str(e).strip("'\"") or "Nothing here.")
         except (ConnectionError, socket.timeout):
             self.close_connection = True
         except (ValueError, TypeError) as e:
@@ -264,16 +272,19 @@ def _asset(name: str) -> bytes:
     return _cache[name]
 
 
-def _guest_page(app, host: str) -> bytes:
-    """What someone else on the network sees: how to print, and nothing more."""
+def _print_page(app, host: str) -> bytes:
+    """What anyone on the network sees: print a file from here, or add one of the shared printers.
+
+    The list of printers is written into the page, so that it is there without JavaScript too.
+    """
     from html import escape
     rows = "".join("<li><strong>%s</strong><br><code>%s</code></li>"
                    % (escape(p.name), escape(app.service.printer_uri(p, host=host)))
                    for p in app.store.all() if p.shared)
-    return ("<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-            "<title>%s</title><link rel=stylesheet href=/style.css><main class=guest><h1>Print here</h1>"
-            "<p>Phones, tablets and computers on this network can add these printers.</p><ul>%s</ul></main></html>"
-            % (PRODUCT, rows or "<li>No printers are shared yet.</li>")).encode()
+    page = _asset("print.html").replace(b"<!-- printers -->", (rows or "<li>No printers are shared yet.</li>").encode())
+    if app.settings.get("no_print_page"):            # then the list is all there is
+        page = re.sub(rb"<script [^>]*></script>\n?", b"", page)
+    return page
 
 
 class Server(ThreadingHTTPServer):
