@@ -24,7 +24,7 @@ from printglot.page import JobOptions
 from printglot.render import Document
 
 need = lambda exe: pytest.mark.skipif(not (exe and (shutil.which(exe) or os.path.exists(exe))),
-                                      reason="%s is not installed" % exe)
+                                      reason="%s is not installed" % (exe or "GhostPCL"))
 
 
 def make(lang, **kw):

@@ -1,14 +1,20 @@
 """Prints through this computer's own print system, as any program does, and looks at what comes out.
 
-    python scripts/try_system_printing.py
+    python scripts/try_system_printing.py              through a print queue of Windows, macOS or CUPS
+    python scripts/try_system_printing.py --ios        from an app in Apple's iPhone simulator, on a Mac with Xcode
+    python scripts/try_system_printing.py --android    from an Android emulator that is running
 
 Printglot has to be running.  This gives it a printer that saves files, has Windows, macOS or CUPS set up a queue for
 that printer with the command from the control page, and prints two copies on both sides.  The files must then hold the
 right pages in the right order.  Whatever was added is removed again.  It is made for the automatic checks: on macOS
 and Linux it uses sudo.
 """
+import html
 import json
 import os
+import platform
+import plistlib
+import re
 import struct
 import subprocess
 import sys
@@ -126,6 +132,93 @@ def from_cups(address, pid, folder):
         run("sudo", "lpadmin", "-x", pid)
 
 
+def from_ios(address, folder):
+    """iOS has no driver to install and no command to print with, so a small app does it."""
+    def xcrun(*command, **more):
+        return run("xcrun", *command, stdout=subprocess.PIPE, text=True, **more).stdout.strip()
+    app = os.path.join(folder, "PrintCheck.app")
+    os.mkdir(app)
+    document(os.path.join(app, "document.pdf"))
+    with open(os.path.join(app, "Info.plist"), "wb") as f:
+        plistlib.dump({"CFBundleIdentifier": "io.github.printglot.check", "CFBundleName": "PrintCheck", "CFBundleExecutable": "PrintCheck",
+                       "CFBundlePackageType": "APPL", "CFBundleVersion": "1", "CFBundleShortVersionString": "1", "MinimumOSVersion": "17.0",
+                       "LSRequiresIPhoneOS": True, "UIDeviceFamily": [1], "UILaunchScreen": {}, "NSLocalNetworkUsageDescription": "To print",
+                       "UIApplicationSceneManifest": {"UIApplicationSupportsMultipleScenes": False, "UISceneConfigurations": {}}}, f)
+    source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "print_from_ios.swift")
+    xcrun("--sdk", "iphonesimulator", "swiftc", "-swift-version", "5", "-parse-as-library", "-target",
+          platform.machine() + "-apple-ios17.0-simulator", "-sdk", xcrun("--sdk", "iphonesimulator", "--show-sdk-path"),
+          "-o", os.path.join(app, "PrintCheck"), source)
+    run("codesign", "--force", "--sign", "-", app)
+    known = json.loads(xcrun("simctl", "list", "-j", "devices", "available"))["devices"]
+    phones = [(runtime, d["name"], d["udid"]) for runtime in known if ".iOS-" in runtime for d in known[runtime] if "iPhone" in d["name"]]
+    if not phones:
+        raise SystemExit("There is no iPhone simulator here.")
+    runtime, name, phone = max(phones, key=lambda p: [int(n) for n in p[0].split("iOS-")[1].split("-")])
+    print("%s with %s" % (name, runtime.split(".")[-1]))
+    xcrun("simctl", "bootstatus", phone, "-b", timeout=900)
+    try:
+        xcrun("simctl", "install", phone, app)
+        print(xcrun("simctl", "launch", "--console-pty", phone, "io.github.printglot.check", timeout=600,
+                    env=dict(os.environ, SIMCTL_CHILD_CHECK_ADDRESS=address)))
+    finally:
+        xcrun("simctl", "shutdown", phone)
+
+
+def from_android(address, folder):
+    """The print service that is part of Android sends the job.  Its buttons are pressed from here."""
+    def adb(*command):
+        return run("adb", *command, stdout=subprocess.PIPE, text=True, timeout=300).stdout
+
+    def press(what, seconds=120, needed=True, tap=True):
+        """Taps on the thing on the screen whose text, description or name fits, as soon as there is one."""
+        end, shown = time.time() + seconds, []
+        while time.time() < end:
+            screen = subprocess.run(["adb", "shell", "rm -f /sdcard/screen.xml; uiautomator dump /sdcard/screen.xml; cat /sdcard/screen.xml"],
+                                    capture_output=True, text=True, timeout=120).stdout
+            nodes = [dict(re.findall(r'([\w-]+)="([^"]*)"', node)) for node in re.findall(r"<node [^>]*>", screen)]
+            for n in nodes:
+                n["names"] = [html.unescape(n.get(k, "")) for k in ("text", "content-desc", "resource-id")]
+                if n.get("enabled") == "true" and any(re.search(what, name) for name in n["names"]):
+                    left, top, right, bottom = map(int, re.findall(r"\d+", n["bounds"]))
+                    if tap:
+                        adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+                    return
+            shown = [name for n in nodes for name in n["names"][:2] if name] or shown
+            time.sleep(1)
+        if needed:
+            with open("android.png", "wb") as f:
+                subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=60)
+            raise SystemExit("Android does not show '%s' but %s (see android.png)" % (what, shown))
+
+    paper = os.path.join(folder, "check.pdf")
+    document(paper)
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")     # "... isn't responding", on a slow computer
+    adb("push", paper, "/sdcard/Download/check.pdf")
+    adb("shell", "content call --uri content://media --method scan_file --arg /sdcard/Download/check.pdf")
+    row = adb("shell", "content query --uri content://media/external/file --projection _id --where \"_display_name='check.pdf'\"")
+    print("Android", adb("shell", "getprop", "ro.build.version.release").strip(), row.strip())
+    shared = "content://media/external/file/" + re.search(r"_id=(\d+)", row).group(1)
+    # Android looks for printers with Bonjour.  That does not get through to an emulator, so it is told the address, in
+    # which 10.0.2.2 is the computer that the emulator runs on.  Only the settings may open that screen, or root.
+    adb("shell", "su", "0", "am", "start", "-W", "-n", "com.android.bips/.ui.AddPrintersActivity")
+    press("^Add printer by IP")
+    press("/hostname$", tap=False)
+    adb("shell", "input", "text", re.sub(r"^\w+://[^:/]+", "10.0.2.2", address))
+    press("^(?i:add)$")
+    time.sleep(10)
+    # The document is shared with the print service as any app shares one.
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-d", shared, "-t", "application/pdf",
+        "--eu", "android.intent.extra.STREAM", shared, "--grant-read-uri-permission", "-n", "com.android.bips/.PdfPrintActivity")
+    press("/destination_spinner$")
+    press("^All printers")
+    press("^" + NAME)
+    press("/expand_collapse_handle$")
+    press("/duplex_spinner$")
+    press("^Long edge")
+    press("/print_button$")
+    press("^OK$", 30, needed=False)                          # yes, use this print service, if it asks
+
+
 def look(path):
     """The pages that came out: 1 for the first of the document, 2 for the second, and the reason for any other."""
     seen = []
@@ -139,7 +232,7 @@ def look(path):
     return seen
 
 
-def main():
+def main(phone=None):
     state = wait_for_service()
     print("Printglot %s, shared: %s, announced: %s" % (state["version"], state["shared"], state["bonjour"]))
     folder, began = tempfile.mkdtemp(), time.time()
@@ -147,7 +240,9 @@ def main():
     printer = ask("POST", "/api/printers", {"uri": Path(out).as_uri() + "/", "name": NAME, "language": "pwg", "duplex": True, "color": True})
     pid, address = printer["id"], printer["address"]
     try:
-        if os.name == "nt":
+        if phone:
+            phone(address, folder)
+        elif os.name == "nt":
             from_windows(address, folder, out)
         else:
             from_cups(address, pid, folder)
@@ -162,12 +257,12 @@ def main():
         pages = [n for f in files for n in look(str(f))]
         two_sided = [struct.unpack_from(">I", f.read_bytes(), 4 + 272)[0] == 1 for f in files]
         print("%d files with the pages %s, two-sided: %s" % (len(files), pages, two_sided))
-        if pages != [1, 2, 1, 2] or not all(two_sided):
+        if pages != ([1, 2] if phone else [1, 2, 1, 2]) or not all(two_sided):
             raise SystemExit("That is not what was printed.")
-        print("Right: two copies of two pages, on both sides, in color and the right way up.")
+        print("Right: %s of two pages, on both sides, in color and the right way up." % ("one copy" if phone else "two copies"))
     finally:
         ask("DELETE", "/api/printers/" + pid)
 
 
 if __name__ == "__main__":
-    main()
+    main({"--ios": from_ios, "--android": from_android}[sys.argv[1]] if sys.argv[1:] else None)

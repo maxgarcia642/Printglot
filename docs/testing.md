@@ -85,8 +85,14 @@ It adds a printer that saves to a folder, has the system add it with the command
 two-sided page through the system's own queue, and compares pages, order, color and sides. Then it removes both again. On Linux and a
 Mac it uses `sudo` to add the queue.
 
+Phones have no such queue, so there the same document takes another way. The service has to run with `--share`:
+
+- `--ios`, on a Mac with Xcode: a small app in Apple's iPhone simulator prints it with the AirPrint that is part of iOS.
+- `--android`, with an Android emulator running: it is shared with the print service that is part of Android, whose buttons the program
+  presses. An emulator knows its computer as 10.0.2.2, so allow that name first: `printglot setting allowed_hosts 10.0.2.2`.
+
 The checks on GitHub do this on Windows, macOS and Ubuntu, twice each: with Printglot installed from the source, and from the download
-that `scripts/build_standalone.py` makes. So they try the installers as well.
+that `scripts/build_standalone.py` makes. So they try the installers as well. They also print from both phones.
 
 ## The evidence file
 

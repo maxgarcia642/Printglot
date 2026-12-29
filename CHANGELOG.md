@@ -20,7 +20,8 @@ also comes as a download that needs no Python. Still checked against software on
 - Downloads that bring their own Python, for Windows, macOS and Linux. `scripts/build_standalone.py` makes them, with the licenses of
   everything inside. On Windows, `install.cmd` installs with a double-click.
 - `scripts/try_system_printing.py` adds a printer to Windows, macOS or CUPS with the command that the control page shows, prints
-  through it and compares the pages. The checks on GitHub run it and both installers.
+  through it and compares the pages. It does the same from Apple's iPhone simulator and from an Android emulator. The checks on GitHub
+  run all of these and both installers.
 
 ### Changed
 
