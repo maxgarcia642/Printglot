@@ -3,6 +3,44 @@
 What changed in each version, newest first. The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the numbers follow [Semantic Versioning](https://semver.org/). Before 1.0, any version may change how things work.
 
+## [0.5.0] - 2026-12-29
+
+Many cheap lasers print without a borrowed driver, any phone prints from its browser, and waiting jobs outlive a restart. Printglot
+also comes as a download that needs no Python. Still checked against software only: nothing has been printed on a physical printer.
+
+### Added
+
+- The private languages of host-based lasers: ZjStream, XQX, QPDL, HBPL 2, LAVAFLOW, HIPERC, OAKT and SLX. Small lasers by HP,
+  Samsung, Konica Minolta, Oki, Dell, Epson, Kyocera, Lexmark and Xerox that needed a driver on Linux or a Mac now print from every
+  system. Their compression, JBIG, is written from the standard.
+- HP LaserJets that forget their firmware when they are switched off get it from the file you name, before the first job. See
+  [docs/printers.md](docs/printers.md).
+- A page that prints from any phone's browser, with nothing to install. The control page shows a QR code that opens it, and prints a
+  sign with that code. A phone can do no more there than it could over AirPrint. `printglot setting no_print_page yes` switches it off.
+- Downloads that bring their own Python, for Windows, macOS and Linux. `scripts/build_standalone.py` makes them, with the licenses of
+  everything inside. On Windows, `install.cmd` installs with a double-click.
+- `scripts/try_system_printing.py` adds a printer to Windows, macOS or CUPS with the command that the control page shows, prints
+  through it and compares the pages. The checks on GitHub run it and both installers.
+
+### Changed
+
+- Jobs that wait outlive a restart, a crash and an update. Each lies on the disk with a record of what was asked for. One that may
+  already have reached the printer is reported and never sent twice. After three days a waiting job is given up.
+- USB on a Mac no longer needs Homebrew. The part called `libusb-package` brings what was missing. On Macs with Apple processors,
+  Python from python.org did not find Homebrew's copy at all.
+- Of the 6,023 models in the OpenPrinting database, 5,582 now take a language Printglot writes. It was 5,494.
+
+### Fixed
+
+- Printers that fetch their jobs (Star CloudPRNT, Epson Server Direct Print) never got any from the running service.
+- When a printer went away after some of several copies, all of them were printed again.
+- A mail server that hung up while it took a message could get the same message twice.
+- A file from the watched folder that took more than an hour was filed as failed, while it was still waiting to print.
+- What was left of a refused upload was taken for the sender's next request.
+- A printer that saves to a folder told other devices which folder.
+- On Windows, a job that Netatalk, OpenCBM or another helper refused ended in a fault inside instead of the reason they gave.
+- With Git for Windows, a copy of the source had other line ends, which spoiled the recorded printer data in the tests.
+
 ## [0.4.0] - 2026-12-23
 
 A review of the whole service: what it does with two requests at once, with careless or hostile senders, with printers that answer

@@ -4,11 +4,11 @@ Printglot is one print service that stands in for the driver of every printer yo
 network as a modern driverless printer, takes whatever a phone or computer sends, draws the pages, and rewrites
 them in the language your real printer understands. Then it delivers them over whatever connection that printer has.
 
-It is meant for every brand, not one maker's printers. It covers 51 printer languages, from teletypes and daisy wheels
-to AirPrint inkjets, receipt, ticket and label printers, plotters and the tiny Bluetooth printers made for phones,
-over 19 kinds of connection.
+It is meant for every brand, not one maker's printers. It covers 59 printer languages, from teletypes and daisy wheels
+to AirPrint inkjets, cheap host-based lasers, receipt, ticket and label printers, plotters and the tiny Bluetooth printers
+made for phones, over 19 kinds of connection.
 
-**Status: version 0.3, alpha. Nothing has been printed on a physical printer yet.** Every language was checked
+**Status: version 0.5, alpha. Nothing has been printed on a physical printer yet.** Every language was checked
 against software: other people's interpreters where they exist, and otherwise decoders written from the published
 formats, most of them proven on something that somebody else made. [docs/coverage.md](docs/coverage.md) says
 which is which, line by line.
@@ -26,21 +26,21 @@ Of the 6,023 printers from 63 brands in the public [OpenPrinting database](https
 
 | | Printers |
 |---|---:|
-| Printglot writes a language they take | 5,494 (91%) |
-| Their format is private, so Printglot runs a driver somebody else wrote | 484 (8%) |
+| Printglot writes a language they take | 5,582 (93%) |
+| Their format is private, so Printglot runs a driver somebody else wrote | 396 (7%) |
 | Neither | 45 (under 1%) |
 
-The borrowed drivers need Linux or a Mac, with one exception. Ghostscript, a free program, has its own drivers for 184 of the
+The borrowed drivers need Linux or a Mac, with one exception. Ghostscript, a free program, has its own drivers for 183 of the
 printers in the last two rows, and the drivers for 47 of those are in its usual Windows version too.
 
 [docs/brands.md](docs/brands.md) has the count for each brand, and how often the answer from the name is right.
 
 ## Install
 
-You need [Python](https://www.python.org/downloads/) 3.9 or newer. Nothing else is installed on your system, and no
-administrator rights are needed.
+No administrator rights are needed. With [Python](https://www.python.org/downloads/) 3.9 or newer on the computer, run one
+command from this folder. Nothing else is installed on your system.
 
-**Windows** (in PowerShell, from this folder):
+**Windows** (in PowerShell):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
@@ -57,6 +57,12 @@ this computer, add `-ThisComputerOnly` on Windows or `--local` elsewhere. To upg
 folder: your printers stay in the list. To remove Printglot, run it with `-Uninstall` or `--uninstall`. To try it
 without installing anything permanently, run `pip install .` and then `printglot serve`.
 
+**Without Python.** The [checks](https://github.com/maxgarcia642/Printglot/actions/workflows/ci.yml) also make downloads that bring
+their own Python: for Windows, for Macs with Apple or Intel processors, and for Linux on PCs and on ARM computers such as the Raspberry
+Pi. Open the newest run and look under Artifacts. GitHub wants you to be signed in for that. Unpack the file, then double-click
+`install.cmd` on Windows, or run `sh scripts/install.sh` in the new folder on the others. They need Windows 10, macOS 14, or a Linux
+from 2024 (Ubuntu 24.04, Debian 13) or later. The downloads are not signed, so Windows asks whether you trust them.
+
 ## Print your first page
 
 1. Open <http://localhost:8631>.
@@ -72,6 +78,15 @@ printglot add "Office" ipp://192.168.1.20/ipp/print
 printglot test office
 printglot print report.pdf --printer office --sides 2 --copies 3
 ```
+
+### From a phone
+
+The phone has to be on the same network as the computer that runs Printglot.
+
+- **iPhone and iPad:** open a photo or document, tap Share, then Print. Your printers are listed like any AirPrint printer.
+- **Android:** choose Print from the app's menu. The print service that is part of Android finds them.
+- **Any phone, with nothing to set up:** every printer on the control page has a QR code, and prints it as a sign to hang beside the
+  printer. Whoever scans it gets a page that prints photos and documents from the browser, and shows how the job is doing.
 
 ### Example: an HP OfficeJet 5740 and a Windows PC
 
@@ -96,11 +111,11 @@ and see [docs/testing.md](docs/testing.md#what-still-needs-a-real-machine), beca
 flowchart LR
   subgraph In["What sends jobs"]
     A["Phones, tablets, computers<br>(IPP, AirPrint, IPP Everywhere)"]
-    B["Control page and command line"]
+    B["Print page for phones, control page,<br>command line"]
     C["Old machines<br>(port 9100, LPD, print folder)"]
   end
   subgraph S["Printglot"]
-    Q["Queue"] --> R["Draw pages as pixels<br>at the printer's resolution"] --> E["Write the printer's language<br>(51 encoders)"]
+    Q["Queue"] --> R["Draw pages as pixels<br>at the printer's resolution"] --> E["Write the printer's language<br>(59 encoders)"]
   end
   subgraph Out["How it reaches the printer"]
     N["Network: IPP, port 9100, LPD, FTP, Canon BJNP, AppleTalk,<br>Windows share, e-mail, or the printer fetches the job"]
@@ -115,20 +130,22 @@ flowchart LR
   E --> X
 ```
 
-Three ideas do most of the work:
+A few ideas do most of the work:
 
 - **Pixels are the common ground.** Fonts, transparency and color are settled before the printer sees anything, so
   an encoder only has to describe dots. That is why a dot matrix from 1985 can print a PDF made today.
 - **The computer side needs no driver.** Current systems already know how to print to a standard IPP printer, and
   Microsoft is moving Windows to that model too, under the name Windows Ready Print.
-- **Private formats are borrowed, not guessed.** Many cheap lasers, Canon PIXMAs and Kodak inkjets speak a format
-  their maker never published. On Linux and macOS, Printglot runs an existing open-source driver for those, and picks an
-  installed one by itself. For some older models a driver inside Ghostscript does the same, on Windows too. Otherwise, on
-  Windows, it hands the page to the maker's driver.
+- **Private formats are learned or borrowed, not guessed.** Many cheap lasers, Canon PIXMAs and Kodak inkjets speak a format
+  their maker never published. For many small lasers by HP, Samsung, Konica Minolta, Oki, Xerox and others, open-source
+  authors have worked it out, so Printglot writes it on every system. For the rest it runs an existing open-source driver on Linux
+  and macOS, and picks an installed one by itself. For some older models a driver inside Ghostscript does the same, on
+  Windows too. Otherwise, on Windows, it hands the page to the maker's driver.
 - **Some printers want a conversation.** Label makers and pocket printers answer each message before they take the next one,
   so Printglot listens as well as talks, over Bluetooth Low Energy, Bluetooth or a serial port.
 
-Each job runs in a process of its own, so printers work in parallel and a damaged document can only spoil itself.
+Each job runs in a process of its own, so printers work in parallel and a damaged document can only spoil itself. Jobs that
+wait outlive a restart or a crash. One that may already have reached the printer is reported, not sent a second time.
 
 ## What it cannot do
 
@@ -144,7 +161,6 @@ Each job runs in a process of its own, so printers work in parallel and a damage
 - **Connections your computer has no port for.** Printers on SCSI, twinax or NetWare need a converter first, and so do LocalTalk's
   round plugs. Printers on the bus of an Atari or Sinclair home computer cannot be reached. Commodore's can, with a USB adapter.
 - **Scanning, faxing, ink levels and cleaning.** This is a print driver only.
-- **Keep waiting jobs through a restart.** Jobs that have not printed when the service stops are gone. Print them again.
 - **Windows protected print mode.** Microsoft says this optional mode supports only Mopria certified printers, and
   Printglot is not certified. Leave it off (Settings, Bluetooth & devices, Printers & scanners), or print from the
   control page, which does not depend on it.
@@ -156,6 +172,9 @@ Each job runs in a process of its own, so printers work in parallel and a damage
 - Nothing a printer says about itself is ever run, and driver files are taken only from this computer.
 - Other devices can print, but only this computer can change settings. Web pages can do neither: they cannot send the
   service commands, print through it, or make it look around your network.
+- The page that phones print from does no more than any AirPrint device can. It lists the shared printers, and a phone sees
+  only the jobs it sent. `printglot setting no_print_page yes` switches it off.
+- Documents that wait to print lie in your own user folder, so that a restart does not lose them. They are deleted when they are done.
 - Documents from the network are drawn by Printglot itself: PDF, pictures, text, and PostScript where Ghostscript is installed.
   Office documents and web pages need LibreOffice, so they are opened only when they come from this computer.
 - A printer that uses encrypted IPP is remembered by its certificate, and Printglot stops if that changes.

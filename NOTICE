@@ -49,6 +49,22 @@ its code was copied, translated or included. The same author read it and wrote t
 encoder, so this was not a "clean room". Have a lawyer look at that before you build
 a product on it.
 
+foo2zjs, https://github.com/mikerr/foo2zjs
+------------------------------------------
+The makers of host-based lasers publish nothing about their formats. Rick Richardson and
+others worked them out for foo2zjs, which is under the GNU General Public License, version
+2 or later. The encoders in src/printglot/langs/hostlaser.py and the firmware envelope in
+src/printglot/firmware.py follow what its source says about the layout of the data. None of
+its code was copied, translated or included. The same author read it and wrote the encoders,
+so this was not a "clean room". Have a lawyer look at that before you build a product on it.
+tests/fixtures/foo2zjs.json holds checksums of what its programs write for a few small pages.
+With those programs at hand, the tests run them and compare whole jobs.
+
+The compression, src/printglot/jbig.py, was written from ITU-T Recommendation T.82. It was
+checked with JBIG-KIT by Markus Kuhn, https://www.cl.cam.ac.uk/~mgk25/jbigkit/ (GPL v2 or
+later), which ran as a separate program. tests/fixtures/jbigkit.json holds what it wrote for
+small pictures that were drawn for the tests.
+
 Gutenprint and the OpenPrinting database, used only for checking
 ----------------------------------------------------------------
 Gutenprint (GPL v2 or later) runs as a separate program in the tests, to compare
@@ -87,12 +103,16 @@ tests/fixtures/labels holds output of Plakette, https://github.com/ict-baden/pla
 tests/fixtures/niimbot holds two recorded jobs from https://github.com/eigger/hass-niimbot,
   Copyright (c) 2025 eigger, MIT License.
 The terms of the MIT License are those in the LICENSE file, with these copyright lines.
+tests/fixtures/qrcodegen.json holds checksums of codes made with Project Nayuki's QR Code generator,
+https://www.nayuki.io/page/qr-code-generator-library (MIT License).
 
-Installed alongside, not included
----------------------------------
+Installed alongside
+-------------------
 numpy (BSD-3-Clause), Pillow (MIT-CMU) and pypdfium2 (Apache-2.0 or BSD-3-Clause),
-which carries PDFium (BSD-3-Clause) and the licenses listed in its own package. Optional: pyusb (BSD-3-Clause) and
-bleak (MIT), for USB on a Mac and for Bluetooth Low Energy.
+which carries PDFium (BSD-3-Clause) and the licenses listed in its own package. Optional: bleak (MIT) for Bluetooth Low
+Energy, and pyusb (BSD-3-Clause) with libusb-package (Apache-2.0) for USB on a Mac, which carries libusb (LGPL 2.1 or later).
+The source does not include any of them. The downloads that bring their own Python do, together with Python itself, PyInstaller's
+starter and the libraries these need. Their licenses lie in the folder "licenses" of the download, and so does the source of libusb.
 
 Started as separate programs when they are present
 --------------------------------------------------

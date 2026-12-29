@@ -1,6 +1,6 @@
 # Brands and models
 
-Made by `python scripts/make_brands.py` for version 0.4.0.
+Made by `python scripts/make_brands.py` for version 0.5.0.
 
 `printglot find BRAND MODEL` tells you what a printer speaks, or whose driver it needs, from its name alone. It knows 369 brands. When a printer says itself which languages it takes, that comes first, and the guide only fills in the rest.
 

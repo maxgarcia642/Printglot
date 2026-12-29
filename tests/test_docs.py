@@ -85,7 +85,7 @@ def test_the_changelog_starts_with_this_version():
 
 
 def test_data_files_named_in_the_docs_exist(tmp_path):
-    known = {f.name for f in (ROOT / "docs").glob("*.json")} | {pathlib.Path(Store(str(tmp_path)).path).name}
+    known = {f.name for d in ("docs", "tests/fixtures") for f in (ROOT / d).glob("*.json")} | {pathlib.Path(Store(str(tmp_path)).path).name}
     for f in FILES:
         for name in re.findall(r"`[\w./-]*?([\w-]+\.json)`", f.read_text(encoding="utf-8")):
             assert name in known, "%s mentions %s" % (f.name, name)
