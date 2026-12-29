@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "printglot"
-version = "0.4.0"
+version = "0.5.0"
 description = "One print service that speaks every printer's language"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -23,7 +23,7 @@ classifiers = [
 dependencies = ["numpy>=1.24", "pillow>=10.0", "pypdfium2>=4.26"]
 
 [project.optional-dependencies]
-usb = ["pyusb>=1.2"]
+usb = ["pyusb>=1.2", "libusb-package>=1.0.26; sys_platform == 'darwin'"]
 ble = ["bleak>=0.22"]
 test = ["pytest>=7", "pikepdf>=8", "pyftpdlib>=1.5"]
 

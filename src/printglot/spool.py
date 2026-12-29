@@ -133,6 +133,7 @@ class Spooler:
     FORGOTTEN = 120                       # seconds a job may wait for its document (IPP multiple-operation-time-out)
     ROOM = 200_000_000                    # bytes of disk that must stay free
     STALE = 3 * 24 * 3600                 # seconds after which a job from before a restart is not wanted any more
+    LETS_GO = 5.0                         # seconds in which the system has let go of what an ended process held
 
     def __init__(self, store: Store):
         self.store = store
@@ -173,10 +174,13 @@ class Spooler:
         with self._lock:
             if self._folder is not None:
                 return []
-            base = self._base()
-            self._mine = _take_hold(os.path.join(base, "lock"))
-            if self._mine is None:
-                return []
+            base, end = self._base(), time.monotonic() + self.LETS_GO
+            while self._mine is None:
+                self._mine = _take_hold(os.path.join(base, "lock"))
+                if self._mine is None:
+                    if time.monotonic() > end:
+                        return []
+                    time.sleep(0.1)
             self._folder = os.path.join(base, WAITING)
             os.makedirs(self._folder, mode=0o700, exist_ok=True)
             names = sorted(os.listdir(self._folder), key=lambda n: not n.endswith(RECORD))

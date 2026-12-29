@@ -59,8 +59,9 @@ printglot discover
 printglot add "Desk" usb://HP/OfficeJet%205740%20series
 ```
 
-Linux uses the kernel's printer device, and Windows uses the USB printing support it ships with. On a Mac, install
-libusb (`brew install libusb`) and the optional part `pyusb` first, or add the printer to macOS and use its queue.
+Linux uses the kernel's printer device, and Windows uses the USB printing support it ships with. A Mac needs two more parts,
+`pyusb` and `libusb-package`. The download that brings its own Python has them. In your own Python they are missing at first, and
+`printglot doctor` shows the exact command that adds them. Or add the printer to macOS and use its queue.
 
 Epson and HP inkjets work over USB without the maker's driver. Printglot recognizes them and picks the right settings
 for the family. To add one by hand:
@@ -80,26 +81,14 @@ printglot add "Shared from this PC" "queue://Brother HL-2140" --language system
 printglot add "On another PC" smb://frontdesk/laser --language pcl5
 ```
 
-## Host-based lasers and private inkjets (Linux and macOS)
+## Host-based lasers and private inkjets
 
 Printers sold as "GDI", "host-based" or "Windows printer" have a private format, and so do Canon PIXMA and Kodak
-inkjets and most photo printers. If a driver for the exact model is installed, Printglot uses it by itself:
+inkjets and most photo printers.
 
-```sh
-printglot add "Little laser" usb://Brother/HL-2140
-printglot add "Photos" usb://Canon/MG3600%20series --model "Canon PIXMA MG3620"
-```
-
-To choose one yourself, search the drivers on this computer first:
-
-```sh
-printglot drivers HL-2140
-printglot add "Little laser" usb://Brother/HL-2140 --language ppd --option driver="drv:///brlaser.drv/br2140.ppd"
-```
-
-Some small lasers need no driver, because Printglot writes their private format itself: many HP (LaserJet 1000 to 1022, P1005 to
-P1008, P1102, P1505, P1606, Color LaserJet 1500, 2600n and CP1025), the Samsung CLP and CLX color lasers, Konica Minolta magicolor
-1600 to 2500, Oki C3000 and C5000, and a few by Dell, Epson, Kyocera, Lexmark and Xerox. Add them like any other printer:
+Many small lasers among them need no driver on any system, because Printglot writes their format itself: many HP (LaserJet 1000 to
+1022, P1005 to P1008, P1102, P1505, P1606, Color LaserJet 1500, 2600n and CP1025), the Samsung CLP and CLX color lasers, Konica Minolta
+magicolor 1600 to 2500, Oki C3000 and C5000, and a few by Dell, Epson, Kyocera, Lexmark and Xerox. Add them like any other printer:
 
 ```sh
 printglot add "Study" usb://Hewlett-Packard/HP%20LaserJet%20P1102w
@@ -120,7 +109,23 @@ printglot doctor study
 The file belongs to HP, so Printglot cannot include it. It is part of HP's own driver, where it is called `sihp1020.img` or something
 close to that, and of HPLIP's plug-in, as `hp_laserjet_1020.fw.gz`. Either will do. `printglot doctor` says whether the printer has it.
 
-On Debian and Ubuntu, `sudo apt install printer-driver-all hplip` brings most of them. On Windows, install the
+### Borrowed drivers (Linux and macOS)
+
+For the others, if a driver for the exact model is installed, Printglot uses it by itself:
+
+```sh
+printglot add "Little laser" usb://Brother/HL-2140
+printglot add "Photos" usb://Canon/MG3600%20series --model "Canon PIXMA MG3620"
+```
+
+To choose one yourself, search the drivers on this computer first:
+
+```sh
+printglot drivers HL-2140
+printglot add "Little laser" usb://Brother/HL-2140 --language ppd --option driver="drv:///brlaser.drv/br2140.ppd"
+```
+
+On Debian and Ubuntu, `sudo apt install printer-driver-all hplip` brings most of these drivers. On Windows, install the
 maker's driver and add the printer as a `queue://` instead.
 
 There may be a second way on Windows, which nobody has tried yet: run Printglot inside the Windows Subsystem for Linux, where these
@@ -283,6 +288,7 @@ printglot setting office_from_network yes
 |---|---|
 | `default` | The printer that is used when an address names none |
 | `office_from_network` | Opens office documents and web pages that other devices send, with LibreOffice on this computer. Off, because any device on the network can send a job |
+| `no_print_page` | Switches off the page from which other devices print in their browser. They can still add the printers |
 | `strict_users` | Only the person who sent a job may cancel it. IPP takes a sender's word for who they are, so this stops mistakes, not mischief |
 | `allowed_hosts` | Other names this computer is reached by, when the control page says to open it as `http://localhost` |
 | `announce_mopria` | Tells Windows that this is a Mopria printer. It is not certified; see [testing.md](testing.md) |

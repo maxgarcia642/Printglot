@@ -1,0 +1,3 @@
+# Every file stays byte for byte as it is here. Git for Windows would otherwise change line ends, which spoils the
+# recorded printer data in tests/fixtures and makes scripts/install.sh unreadable for a Mac or Linux.
+* -text

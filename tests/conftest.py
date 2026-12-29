@@ -1,5 +1,6 @@
 import json
 import os
+import platform
 import sys
 
 import pytest
@@ -36,19 +37,29 @@ def evidence(request):
     second_driver: our decoder read the output of a driver somebody else wrote.
     """
     def note(lang, checker, result, independent=False, second_driver=False):
-        EVIDENCE.setdefault(lang, []).append(
-            {"checked_with": checker, "result": result, "independent_software": independent,
-             "second_driver": second_driver, "test": request.node.nodeid})
+        record(lang, checker, result, request.node.nodeid, independent, second_driver)
     return note
 
 
+def record(key, checker, result, test, independent=False, second_driver=False):
+    from printglot import __version__
+    EVIDENCE.setdefault(key, []).append(
+        {"checked_with": checker, "result": result, "independent_software": independent,
+         "second_driver": second_driver, "test": test, "version": __version__})
+
+
 def pytest_addoption(parser):
-    parser.addoption("--write-evidence", action="store_true",
-                     help="save docs/test-evidence.json from this run's passing tests")
+    parser.addoption("--write-evidence", metavar="FILE",
+                     help="if every test passes, save what checked each language, for scripts/make_coverage.py")
 
 
 def pytest_sessionfinish(session, exitstatus):
-    if session.config.getoption("--write-evidence") and exitstatus == 0 and EVIDENCE:
-        path = os.path.join(HERE, "..", "docs", "test-evidence.json")
+    path = session.config.getoption("--write-evidence")
+    if path and exitstatus == 0:
+        stats = session.config.pluginmanager.get_plugin("terminalreporter").stats
+        system = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
+        record("tests:" + system, "%s, Python %s" % (platform.platform(terse=True), platform.python_version()),
+               "%d passed, %d skipped for want of a tool or a system" % (len(stats.get("passed", [])), len(stats.get("skipped", []))), "tests")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(EVIDENCE, f, indent=1, sort_keys=True)
+            f.write("\n")

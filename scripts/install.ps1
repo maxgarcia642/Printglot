@@ -3,8 +3,9 @@
   Installs Printglot for the current user. No administrator rights and no drivers are needed.
 
 .DESCRIPTION
-  Makes a private Python environment in the .printglot folder of your user folder, installs this folder
-  into it, starts the service, and starts it again at every sign-in.
+  Puts the program into the .printglot folder of your user folder, starts the service, and starts it again
+  at every sign-in. A download that brings its own Python is copied there. From the source, a private Python
+  environment is made there, which needs Python 3.9 or newer.
 
 .PARAMETER ThisComputerOnly
   Do not let phones and other computers on the network print.
@@ -31,6 +32,7 @@ $Menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Printglot.url'
 # This folder is on every user's PATH, so the command works in any terminal.
 $Command = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\printglot.cmd'
 $Source = Split-Path -Parent $PSScriptRoot
+$Ready = Join-Path $Source 'program'                      # only in a download that brings its own Python
 
 function Stop-Here([string]$Message) {
     Write-Host $Message -ForegroundColor Red
@@ -38,9 +40,18 @@ function Stop-Here([string]$Message) {
 }
 
 function Stop-Printglot {
-    Get-Process -Name pythonw, python -ErrorAction SilentlyContinue |
+    Get-Process -Name printglotw, printglot, pythonw, python -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and $_.Path.StartsWith($App, [StringComparison]::OrdinalIgnoreCase) } |
-        Stop-Process -Force
+        ForEach-Object { Stop-Process -InputObject $_ -Force; [void]$_.WaitForExit(5000) }
+}
+
+function Remove-Program {
+    # A process that has just ended can hold on to its files for a moment.
+    foreach ($Try in 1..10) {
+        if (-not (Test-Path -LiteralPath $App)) { return }
+        try { Remove-Item -LiteralPath $App -Recurse -Force; return } catch { Start-Sleep -Milliseconds 500 }
+    }
+    Stop-Here "The old program in $App could not be removed. Close all that uses it and run this again."
 }
 
 function Test-Printglot {
@@ -64,7 +75,8 @@ function Find-Python {
 
 if ($Uninstall) {
     Stop-Printglot
-    foreach ($Item in $Startup, $Menu, $Command, $App, (Join-Path $Base 'spool')) {
+    Remove-Program
+    foreach ($Item in $Startup, $Menu, $Command, (Join-Path $Base 'spool')) {
         if (Test-Path -LiteralPath $Item) { Remove-Item -LiteralPath $Item -Recurse -Force }
     }
     if ($DeleteSettings -and (Test-Path -LiteralPath $Base)) { Remove-Item -LiteralPath $Base -Recurse -Force }
@@ -72,22 +84,37 @@ if ($Uninstall) {
     return
 }
 
-$Python = Find-Python
-if (-not $Python) {
-    Stop-Here 'Printglot needs Python 3.9 or newer. Install it from https://www.python.org/downloads/ and run this again.'
+if (Test-Path -LiteralPath (Join-Path $Ready 'printglot.exe')) {
+    Stop-Printglot
+    Remove-Program
+    Write-Host 'Installing.'
+    [void](New-Item -ItemType Directory -Force -Path $Base)
+    Copy-Item -LiteralPath $Ready -Destination $App -Recurse
+    # Copies of a download are marked as one. Whoever runs this has decided to trust it, and Windows would ask at every sign-in.
+    Get-ChildItem -LiteralPath $App -Recurse -File | Unblock-File
+    $Program = Join-Path $App 'printglot.exe'
+    $Quiet = Join-Path $App 'printglotw.exe'
+    $Arguments = 'serve'
+    $Name = 'Printglot'
 }
-
-Stop-Printglot
-Write-Host "Using $Python"
-& $Python -m venv $App
-if ($LASTEXITCODE -ne 0) { Stop-Here 'Python could not make its environment. The lines above say why.' }
-$Private = Join-Path $App 'Scripts\python.exe'
-Write-Host 'Installing. This takes a minute.'
-& $Private -m pip install --quiet --disable-pip-version-check --upgrade $Source
-if ($LASTEXITCODE -ne 0) { Stop-Here 'The installation failed. The lines above say why.' }
-
-$Quiet = Join-Path $App 'Scripts\pythonw.exe'
-$Arguments = '-m printglot serve'
+else {
+    $Python = Find-Python
+    if (-not $Python) {
+        Stop-Here 'Printglot needs Python 3.9 or newer. Install it from https://www.python.org/downloads/ and run this again.'
+    }
+    Stop-Printglot
+    if (Test-Path -LiteralPath (Join-Path $App 'printglot.exe')) { Remove-Program }
+    Write-Host "Using $Python"
+    & $Python -m venv $App
+    if ($LASTEXITCODE -ne 0) { Stop-Here 'Python could not make its environment. The lines above say why.' }
+    Write-Host 'Installing. This takes a minute.'
+    & (Join-Path $App 'Scripts\python.exe') -m pip install --quiet --disable-pip-version-check --upgrade $Source
+    if ($LASTEXITCODE -ne 0) { Stop-Here 'The installation failed. The lines above say why.' }
+    $Program = Join-Path $App 'Scripts\printglot.exe'
+    $Quiet = Join-Path $App 'Scripts\pythonw.exe'
+    $Arguments = '-m printglot serve'
+    $Name = 'Python'
+}
 if (-not $ThisComputerOnly) { $Arguments += ' --share' }
 
 $Shell = New-Object -ComObject WScript.Shell
@@ -99,12 +126,12 @@ $Link.Description = 'Printglot print service'
 $Link.Save()
 Set-Content -LiteralPath $Menu -Value "[InternetShortcut]`r`nURL=http://localhost:8631/" -Encoding ASCII
 if (Test-Path -LiteralPath (Split-Path -Parent $Command)) {
-    Set-Content -LiteralPath $Command -Value '@"%USERPROFILE%\.printglot\app\Scripts\printglot.exe" %*' -Encoding ASCII
+    Set-Content -LiteralPath $Command -Value ('@"%USERPROFILE%' + $Program.Substring($env:USERPROFILE.Length) + '" %*') -Encoding ASCII
 }
-$Typed = if (Get-Command printglot -ErrorAction SilentlyContinue) { 'printglot' } else { "& '$Private' -m printglot" }
+$Typed = if (Get-Command printglot -ErrorAction SilentlyContinue) { 'printglot' } else { "& '$Program'" }
 
 if (-not $ThisComputerOnly) {
-    Write-Host 'If Windows asks whether Python may use the network, allow private networks only.'
+    Write-Host "If Windows asks whether $Name may use the network, allow private networks only."
 }
 $Service = Start-Process -FilePath $Quiet -ArgumentList $Arguments -WorkingDirectory $Base -PassThru
 $Until = (Get-Date).AddSeconds(60)

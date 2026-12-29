@@ -1,4 +1,10 @@
-"""Writes docs/coverage.md from the program's own lists and the test evidence."""
+"""Writes docs/coverage.md from the program's own lists and the test evidence.
+
+    python scripts/make_coverage.py [FILE ...]
+
+Each FILE comes from  python -m pytest --write-evidence FILE  on one computer.  What it holds is put into
+docs/test-evidence.json first.  No computer has every tool, so an entry stays until its test has run again somewhere.
+"""
 import json
 import pathlib
 import sys
@@ -8,9 +14,33 @@ sys.path.insert(0, str(ROOT / "src"))
 from printglot import __version__, langs                       # noqa: E402
 from printglot.transports import transports                    # noqa: E402
 
-evidence = json.loads((ROOT / "docs" / "test-evidence.json").read_text(encoding="utf-8"))
-NAMES = {"windows:raw-queue": "Raw data through a Windows print queue", "windows:driver": "Pages drawn through a Windows driver",
-         "windows:com-lpt": "COM and LPT ports", "windows:service": "The service tests",
+STORE = ROOT / "docs" / "test-evidence.json"
+
+
+def still_there(test):
+    path, _, name = test.partition("::")
+    return (ROOT / path).is_dir() or (ROOT / path).is_file() and "def %s(" % name.split("[")[0] in (ROOT / path).read_text(encoding="utf-8")
+
+
+def put_together(stored, runs):
+    """What these runs found, and from the stored entries those whose test was not among them."""
+    fresh = {(key, e["test"]) for run in runs for key in run for e in run[key]}
+    out = {key: [e for e in stored[key] if (key, e["test"]) not in fresh and still_there(e["test"])] for key in stored}
+    for run in runs:
+        for key in run:
+            out.setdefault(key, []).extend(e for e in run[key] if e not in out.get(key, []))
+    return {key: out[key] for key in out if out[key]}
+
+
+evidence = json.loads(STORE.read_text(encoding="utf-8"))
+if sys.argv[1:]:
+    evidence = put_together(evidence, [json.loads(pathlib.Path(f).read_text(encoding="utf-8")) for f in sys.argv[1:]])
+    with open(STORE, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(evidence, indent=1, sort_keys=True) + "\n")
+NAMES = {"tests:windows": "The whole test suite on Windows", "tests:macos": "The whole test suite on macOS",
+         "tests:linux": "The whole test suite on Linux",
+         "windows:raw-queue": "Raw data through a Windows print queue", "windows:driver": "Pages drawn through a Windows driver",
+         "windows:com-lpt": "COM and LPT ports", "windows:service": "The service tests under Wine",
          "windows:no-console": "The service without a console window, as the installer starts it",
          "ipp-server": "The virtual printer that computers and phones see",
          "intake:socket": "Receiving on port 9100", "intake:lpd": "Receiving over LPD", "bonjour": "Bonjour announcements",
@@ -19,11 +49,11 @@ NAMES = {"windows:raw-queue": "Raw data through a Windows print queue", "windows
 
 def checks(key):
     """(what checked it, strongest first; how strong: 2 other software, 1 proven decoder, 0 own decoder)"""
-    entries = sorted(evidence.get(key, []), key=strength, reverse=True)
+    entries = sorted(evidence.get(key, []), key=best_first, reverse=True)
     seen = []
     for e in entries:
         text = "%s: %s" % (e["checked_with"], e["result"])
-        text = text[0].upper() + text[1:]
+        text = text[0].upper() + text[1:] + ("" if e["version"] == __version__ else " (version %s)" % e["version"])
         if text not in seen:
             seen.append(text)
     return seen, strength(entries[0]) if entries else 0
@@ -33,13 +63,18 @@ def strength(e):
     return 2 if e["independent_software"] else 1 if e.get("second_driver") else 0
 
 
+def best_first(e):
+    return strength(e), e["version"] == __version__
+
+
 def row(*cells):
     return "| " + " | ".join(str(c).replace("|", "\\|") for c in cells) + " |"
 
 
 out = ["# Coverage", "",
        "Made by `python scripts/make_coverage.py` for version %s. The checks come from `docs/test-evidence.json`, which the test "
-       "suite writes only when every test passes. **None of this has been printed on a physical printer.**" % __version__, "",
+       "suite writes only when every test passes. A version in brackets means that the check needs a tool which was not at hand "
+       "since. **None of this has been printed on a physical printer.**" % __version__, "",
        "- **Other software:** the output was read back, or produced identically, by a program somebody else wrote, such as "
        "Ghostscript or CUPS.",
        "- **Proven decoder:** it was read back by a decoder written for this project, and that same decoder also reads what "

@@ -112,8 +112,13 @@ def _pyusb_printers():
     try:
         import usb.core
         import usb.util
+        try:
+            from libusb_package import get_libusb1_backend       # macOS has no libusb of its own
+            backend = get_libusb1_backend()
+        except ImportError:
+            backend = None                                       # look for the system's
         out = []
-        for dev in usb.core.find(find_all=True) or []:
+        for dev in usb.core.find(find_all=True, backend=backend) or []:
             for cfg in dev:
                 for intf in cfg:
                     if intf.bInterfaceClass == 7:

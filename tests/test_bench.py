@@ -2,7 +2,8 @@
 
   CUPS      a running cupsd and the right to add queues (run as root)
   Samba     SMB_PRINTER=smb://127.0.0.1/name  and  SMB_OUTPUT=file that the share's print command writes
-  Windows   WINE_PYTHON="command that starts a Windows Python with numpy, pillow, pypdfium2 and this program"
+  Windows   WINDOWS_BENCH=1 on a Windows PC where the tests may add printers (run as administrator)
+  Wine      WINE_PYTHON="command that starts a Windows Python with numpy, pillow, pypdfium2 and this program"
             WINE_PREFIX=folder of the Wine installation
 """
 import os
@@ -10,6 +11,7 @@ import shlex
 import shutil
 import socket
 import subprocess
+import sys
 import threading
 import time
 
@@ -219,6 +221,66 @@ def test_secure_ipp_and_a_changed_certificate(app, tmp_path, sample, evidence):
         sim.terminate()
         sim.wait(10)
     evidence("connection:ipps", "CUPS ippeveprinter over TLS", "job accepted; refused after the certificate changed", True)
+
+
+# ---------------------------------------------------------------- Windows itself
+
+@pytest.fixture
+def windows_queue(tmp_path):
+    """Makes printers that have a driver of Windows and write what they get to a file."""
+    if sys.platform != "win32" or "WINDOWS_BENCH" not in os.environ:
+        pytest.skip("set WINDOWS_BENCH on a Windows PC where tests may add printers")
+    made = []
+
+    def run(script, name, driver, out):
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference = 'Stop'; " + script],
+                           env=dict(os.environ, BENCH_NAME=name, BENCH_DRIVER=driver, BENCH_OUT=out), capture_output=True, timeout=300)
+        assert r.returncode == 0, (r.stdout + r.stderr).decode("utf-8", "replace")
+
+    def make(driver, ending):
+        out = str(tmp_path / ("out" + ending))
+        made.append(("pgtest%d" % os.getpid(), driver, out))
+        run("Add-PrinterDriver -Name $env:BENCH_DRIVER; Add-PrinterPort -Name $env:BENCH_OUT; "
+            "Add-Printer -Name $env:BENCH_NAME -DriverName $env:BENCH_DRIVER -PortName $env:BENCH_OUT", *made[-1])
+        return made[-1][0], out
+    yield make
+    for m in made:
+        run("Remove-Printer -Name $env:BENCH_NAME; Remove-PrinterPort -Name $env:BENCH_OUT", *m)
+
+
+def whole(path, ready):
+    """The file, once Windows has finished writing it."""
+    end = time.time() + 60
+    while True:
+        try:
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError:                                  # not there yet, or still being written
+            data = b""
+        if ready(data) or time.time() > end:
+            return data
+        time.sleep(0.2)
+
+
+ITSELF = "Windows itself, through a printer that writes to a file"
+
+
+def test_raw_through_windows(sample, evidence, windows_queue):
+    name, out = windows_queue("Generic / Text Only", ".prn")
+    print_file(Printer("q", "q", "queue://" + name, "pcl5"), sample, JobOptions(title="Bench"))
+    want = pcl5(sample)
+    assert whole(out, lambda data: len(data) >= len(want)) == want
+    evidence("windows:raw-queue", ITSELF, "printer data arrived unchanged through winspool", True)
+
+
+def test_through_a_windows_driver(sample, evidence, windows_queue):
+    name, out = windows_queue("Microsoft Print To PDF", ".pdf")
+    print_file(Printer("q", "q", "queue://" + name, "system"), sample, JobOptions(title="Bench"))
+    assert whole(out, lambda data: data.rstrip().endswith(b"%%EOF"))
+    with Document(out) as d:
+        pages = [p.image for p in d.pages(Target(100, 100, "L", lookup("letter")), JobOptions())]
+    assert len(pages) == 2 and likeness(sample, pages) > 0.98 and likeness(sample, pages, 1) > 0.9
+    evidence("windows:driver", ITSELF, "both pages drawn through GDI match the document", True)
 
 
 # ---------------------------------------------------------------- the Windows code, on a Windows Python under Wine

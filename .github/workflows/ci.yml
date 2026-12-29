@@ -1,10 +1,16 @@
 name: checks
 on:
   push:
+    branches: [main]
+    tags: ["v*"]
   pull_request:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   tests:
@@ -14,7 +20,7 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.9", "3.13"]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -26,4 +32,106 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ghostscript cups-ipp-utils cups-filters hp2xx snmpd
       - run: python -m pip install --upgrade pip
       - run: python -m pip install ".[test]"
-      - run: python -m pytest -q -rs
+      - run: python -m pytest -q -rs --write-evidence evidence-${{ matrix.os }}-${{ matrix.python }}.json
+        env:
+          WINDOWS_BENCH: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          path: evidence-*.json
+          archive: false
+
+  # The whole suite once more, with other people's drivers, decoders and servers to check against.
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            bench/*.zip
+            bench/*.tgz
+          key: bench-${{ hashFiles('tests/bench.sh') }}
+      - run: sh tests/bench.sh bench
+      - run: python -m pip install ".[test,ble]" zxing-cpp
+      - name: Run the tests, as root because they add printers to CUPS
+        run: sudo env "PATH=$PATH" $(cat bench/env) python -m pytest -q -rs --write-evidence evidence-bench.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          path: evidence-bench.json
+          archive: false
+
+  # Makes the downloads that bring their own Python.  Then installs Printglot the way a person would, once from the source and
+  # once from the download, and prints through the print queue of Windows, macOS or CUPS.
+  downloads:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-26-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Set up CUPS, and services for a user who is not logged in
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y cups cups-client cups-ipp-utils avahi-daemon
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+      - run: python -m pip install pyinstaller ".[usb,ble]"
+      - run: python scripts/build_standalone.py
+      - name: Install, print through this system, and remove it again
+        run: |
+          mkdir unpacked
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -ounpacked dist/*.zip; else tar -xzf dist/*.tar.gz -C unpacked; fi
+          for from in "$PWD" "$PWD"/unpacked/*; do
+            echo "---------- from $from"
+            if [ "$RUNNER_OS" = Windows ]; then
+              powershell -ExecutionPolicy Bypass -File "$from/scripts/install.ps1"
+              python scripts/try_system_printing.py
+              powershell -ExecutionPolicy Bypass -File "$from/scripts/install.ps1" -Uninstall
+            else
+              sh "$from/scripts/install.sh"
+              python scripts/try_system_printing.py
+              sh "$from/scripts/install.sh" --uninstall
+            fi
+          done
+      - name: What CUPS had to say
+        if: failure() && runner.os != 'Windows'
+        run: sudo tail -n 150 /var/log/cups/error_log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          archive: false
+          if-no-files-found: error
+
+  # A tag such as v0.5.0 prepares a release with the downloads in it.  It stays a draft until a person publishes it.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tests, bench, downloads]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Printglot ${GITHUB_REF_NAME#v}" --notes "What changed is in CHANGELOG.md, and how to use the downloads in README.md."
+        env:
+          GH_TOKEN: ${{ github.token }}

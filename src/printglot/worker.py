@@ -35,6 +35,7 @@ from .page import JobOptions
 from .transports import Sending, Transport, open_transport
 
 GRACE = 8.0                            # seconds a canceled job gets to stop by itself
+WORK = "--work"                        # what tells a build with its own Python to do one job (see scripts/standalone.py)
 # How a child ends when the system puts an end to it, as it does while the computer shuts down.
 SHUT_DOWN = (0x40010004, 0xC000013A) if os.name == "nt" else (-signal.SIGTERM, -signal.SIGHUP, -signal.SIGINT)
 
@@ -145,8 +146,8 @@ def _run(printer: Printer, path: str, job: JobOptions, fmt: Optional[str], ctx: 
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (root, env.get("PYTHONPATH"))))
     extra = {"creationflags": 0x08000000} if os.name == "nt" else {"start_new_session": True}
-    child = subprocess.Popen([sys.executable, "-m", "printglot.worker"], stdin=subprocess.PIPE,
-                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, **extra)
+    me = [sys.executable, WORK] if getattr(sys, "frozen", False) else [sys.executable, "-m", "printglot.worker"]
+    child = subprocess.Popen(me, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, **extra)
     finished = threading.Event()
     stop = path + ".stop"
     threading.Thread(target=_watch_cancel, args=(child, ctx, finished, stop), daemon=True).start()

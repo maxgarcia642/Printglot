@@ -9,4 +9,4 @@ Change PRODUCT below to rename the whole thing.
 """
 
 PRODUCT = "Printglot"
-__version__ = "0.4.0"
+__version__ = "0.5.0"

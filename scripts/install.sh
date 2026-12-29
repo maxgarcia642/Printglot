@@ -7,6 +7,7 @@
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
+ready="$here/program"           # only in a download that brings its own Python
 share=--share
 remove=no
 for arg in "$@"; do
@@ -43,26 +44,44 @@ if [ "$remove" = yes ]; then
     exit 0
 fi
 
-python=
-for try in python3 python3.14 python3.13 python3.12 python3.11 python3.10 python3.9; do
-    if command -v "$try" >/dev/null 2>&1 && "$try" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
-        python=$try
-        break
-    fi
-done
-if [ -z "$python" ]; then
-    echo "Printglot needs Python 3.9 or newer. Install it from https://www.python.org/downloads/ and run this again." >&2
-    exit 1
-fi
+make_folders() {
+    mkdir -p "$base" "$(dirname "$command_link")" "$(dirname "$unit")"
+}
 
-stop_service
-mkdir -p "$base" "$(dirname "$command_link")" "$(dirname "$unit")"
-if ! "$python" -m venv "$app"; then
-    echo "On Debian and Ubuntu, first run: sudo apt install python3-venv" >&2
-    exit 1
+if [ -x "$ready/printglot" ]; then
+    stop_service
+    make_folders
+    rm -rf "$app"
+    cp -R "$ready" "$app"
+    if [ "$system" = Darwin ]; then
+        # macOS marks what comes from a browser and will not start it unless Apple has checked it.  Whoever runs this
+        # has decided to trust the download; only the copy that is installed here loses the mark.
+        xattr -dr com.apple.quarantine "$app" 2>/dev/null || true
+    fi
+    program="$app/printglot"
+else
+    python=
+    for try in python3 python3.14 python3.13 python3.12 python3.11 python3.10 python3.9; do
+        if command -v "$try" >/dev/null 2>&1 && "$try" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
+            python=$try
+            break
+        fi
+    done
+    if [ -z "$python" ]; then
+        echo "Printglot needs Python 3.9 or newer. Install it from https://www.python.org/downloads/ and run this again." >&2
+        exit 1
+    fi
+    stop_service
+    make_folders
+    if [ -x "$app/printglot" ]; then rm -rf "$app"; fi
+    if ! "$python" -m venv "$app"; then
+        echo "On Debian and Ubuntu, first run: sudo apt install python3-venv" >&2
+        exit 1
+    fi
+    "$app/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade "$here"
+    program="$app/bin/printglot"
 fi
-"$app/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade "$here"
-ln -sf "$app/bin/printglot" "$command_link"
+ln -sf "$program" "$command_link"
 
 started=no
 if [ "$system" = Darwin ]; then
@@ -73,19 +92,25 @@ if [ "$system" = Darwin ]; then
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key><string>io.github.printglot</string>
-<key>ProgramArguments</key><array><string>$app/bin/printglot</string><string>serve</string>$extra</array>
+<key>ProgramArguments</key><array><string>$program</string><string>serve</string>$extra</array>
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><true/>
 </dict></plist>
 PLIST
-    launchctl bootstrap "gui/$(id -u)" "$unit" && started=yes
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do     # refused for as long as an earlier one is still stopping
+        if launchctl bootstrap "gui/$(id -u)" "$unit" 2>/dev/null; then
+            started=yes
+            break
+        fi
+        sleep 1
+    done
 else
     cat > "$unit" <<UNIT
 [Unit]
 Description=Printglot print service
 
 [Service]
-ExecStart="$app/bin/printglot" serve $share
+ExecStart="$program" serve $share
 Restart=on-failure
 RestartSec=3
 KillMode=mixed
