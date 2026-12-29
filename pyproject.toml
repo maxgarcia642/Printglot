@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "printglot"
+version = "0.4.0"
+description = "One print service that speaks every printer's language"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Maximiliano Garcia" }]
+keywords = ["printing", "ipp", "airprint", "pcl", "zpl", "escpos", "driver"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Web Environment",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Printing",
+]
+dependencies = ["numpy>=1.24", "pillow>=10.0", "pypdfium2>=4.26"]
+
+[project.optional-dependencies]
+usb = ["pyusb>=1.2"]
+ble = ["bleak>=0.22"]
+test = ["pytest>=7", "pikepdf>=8", "pyftpdlib>=1.5"]
+
+[project.scripts]
+printglot = "printglot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+printglot = ["web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

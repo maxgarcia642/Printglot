@@ -1,0 +1,107 @@
+Printglot
+=========
+
+HPLIP (HP Linux Imaging and Printing), https://developers.hp.com/hp-linux-imaging-and-printing
+----------------------------------------------------------------------------------------------
+The "pcl3gui2" encoder in src/printglot/langs/pcl.py was written for this project,
+but the job framing and the "mode 10" compression it produces were worked out from
+HP's source files prnt/hpcups/Pcl3Gui2.cpp and prnt/hpcups/Mode10.cpp, which carry
+this license:
+
+  Copyright (c) 1996 - 2015, HP Co.
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+  1. Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in the
+     documentation and/or other materials provided with the distribution.
+  3. Neither the name of HP nor the names of its
+     contributors may be used to endorse or promote products derived
+     from this software without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE AUTHOR "AS IS" AND ANY EXPRESS OR IMPLIED
+  WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+  MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.  IN
+  NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+  TO, PATENT INFRINGEMENT; PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+  OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+  ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+  THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+The settings for each family of HP inkjets in src/printglot/guide.py (feed offset,
+unprinted edges, trays, photo code) are values read from HP's list of models,
+prnt/drv/hpcups.drv.in, in HPLIP 3.23.12. That file names no license of its own.
+HPLIP as a whole is under GPL v2, GPL v3, MIT and BSD terms, file by file.
+
+Epson Inkjet Printer Driver (ESC/P-R) for Linux 1.7.17, https://download.ebz.epson.net
+----------------------------------------------------------------------------------------
+Epson publishes no manual for ESC/P-R. The command layout that the encoder in
+src/printglot/langs/escpr.py produces was learned by reading the source of Epson's
+own driver, Copyright (C) Seiko Epson Corporation, which is under the GNU General
+Public License, version 2 or later, and by feeding that driver known dots. None of
+its code was copied, translated or included. The same author read it and wrote the
+encoder, so this was not a "clean room". Have a lawyer look at that before you build
+a product on it.
+
+Gutenprint and the OpenPrinting database, used only for checking
+----------------------------------------------------------------
+Gutenprint (GPL v2 or later) runs as a separate program in the tests, to compare
+Datamax output. The OpenPrinting database (GPL v2) is read by scripts/make_brands.py
+from a copy you fetch yourself. Only totals per brand are kept, in docs/brands.json.
+
+Notes on printers whose makers publish nothing
+----------------------------------------------
+The formats of the pocket printers, and of some label makers, were learned from what other people found out and wrote
+down. No code was copied. Thanks to the authors of these projects. The license in brackets belongs to the names before it, and a
+star means that the project names none:
+
+  Cat printers       rbaron/catprinter, cihanyakar/catprint, RivasMario/open-thermal-print, dave9123/MXW01-catprinter (MIT),
+                     NaitLee/Cat-Printer (GPL v3), Dejniel/TiMini-Print (Apache-2.0)
+  Niimbot            MultiMote/niimbluelib, eigger/hass-niimbot (MIT)
+  Phomemo            vivier/phomemo-tools (GPL v3), odensc/phomemo-d30-web-bluetooth (Apache-2.0), transcriptionstream/phomymo *
+  Instax Link        javl/InstaxBLE (MIT)
+  PeriPage           bitrate16/peripage-python (GPL v3)
+  Paperang           ihciah/miaomiaoji-tool (MIT)
+  Dymo tape          labelle-org/labelle (Apache-2.0), ysfchn/dymo-bluetooth (MIT)
+  Toshiba TEC        samlown/rastertotpcl, AlexeyInwerp/tec-b-ev4-macos-driver (GPL v3), beside Toshiba's own manual
+  Tickets            pretix/cups-fgl-printers, jwechsler/tktprint (GPL v3), beside Boca's own manual
+  Intermec           ryanghowell/intermec-3400e-driver *, rrsynt/honeywell-ipl-label-designer (MIT)
+  Graphtec           fablabnbg/inkscape-silhouette (GPL v2)
+  Commodore          sblendorio/cbmage (Apache-2.0), the VICE emulator's source (GPL v2)
+  Canon BJNP         cups-bjnp by Louis Lagendijk (GPL v2 or later)
+  Star and Epson     LinusU/cloudprnt-emulator *, mjurincic/epson-server-direct-print *, MertenF/epos-print-xml (MIT)
+
+The same author read them and wrote the encoders, so this was not a "clean room" either. All of these projects are on
+https://github.com except cups-bjnp, which is on https://sourceforge.net.
+
+Test data from other projects
+-----------------------------
+tests/fixtures/labels holds output of Plakette, https://github.com/ict-baden/plakette,
+  Copyright (c) 2026 ICT Baden GmbH, MIT License.
+tests/fixtures/niimbot holds two recorded jobs from https://github.com/eigger/hass-niimbot,
+  Copyright (c) 2025 eigger, MIT License.
+The terms of the MIT License are those in the LICENSE file, with these copyright lines.
+
+Installed alongside, not included
+---------------------------------
+numpy (BSD-3-Clause), Pillow (MIT-CMU) and pypdfium2 (Apache-2.0 or BSD-3-Clause),
+which carries PDFium (BSD-3-Clause) and the licenses listed in its own package. Optional: pyusb (BSD-3-Clause) and
+bleak (MIT), for USB on a Mac and for Bluetooth Low Energy.
+
+Started as separate programs when they are present
+--------------------------------------------------
+Ghostscript, LibreOffice, Samba's smbclient, the drivers and filters of CUPS, and
+printer drivers that somebody else wrote, such as Gutenprint, foo2zjs and SpliX.
+None of their code is part of this project.
+
+Names
+-----
+Printer and company names belong to their owners. They are used here only to say
+what works with what. This project is not made, endorsed or certified by any of them,
+and has no AirPrint, Mopria or IPP Everywhere certification.

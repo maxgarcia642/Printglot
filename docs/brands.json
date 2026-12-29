@@ -1,0 +1,492 @@
+{
+ "models": 6023,
+ "borrowed": 484,
+ "ghostscript": 184,
+ "ghostscript_windows": 47,
+ "ghostscript_listed": 140,
+ "judged": 5978,
+ "right": 5937,
+ "own": 5494,
+ "neither": 45,
+ "brands": {
+  "Epson": {
+   "models": 901,
+   "own": 838,
+   "judged": 898,
+   "right": 896,
+   "neither": 3,
+   "borrowed": 60,
+   "ghostscript": 38,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 6
+  },
+  "Ricoh": {
+   "models": 745,
+   "own": 735,
+   "judged": 744,
+   "right": 744,
+   "borrowed": 9,
+   "ghostscript": 7,
+   "ghostscript_windows": 3,
+   "ghostscript_listed": 7,
+   "neither": 1
+  },
+  "HP": {
+   "models": 580,
+   "own": 476,
+   "judged": 576,
+   "right": 564,
+   "borrowed": 100,
+   "ghostscript": 8,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 8,
+   "neither": 4
+  },
+  "Lexmark": {
+   "models": 491,
+   "borrowed": 27,
+   "judged": 485,
+   "right": 484,
+   "own": 458,
+   "ghostscript": 9,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 6,
+   "neither": 6
+  },
+  "NRG": {
+   "models": 362,
+   "own": 362,
+   "judged": 362,
+   "right": 362
+  },
+  "Lanier": {
+   "models": 353,
+   "own": 353,
+   "judged": 353,
+   "right": 353
+  },
+  "Savin": {
+   "models": 334,
+   "own": 334,
+   "judged": 334,
+   "right": 334
+  },
+  "Gestetner": {
+   "models": 311,
+   "own": 311,
+   "judged": 311,
+   "right": 311
+  },
+  "Sharp": {
+   "models": 278,
+   "own": 278,
+   "judged": 278,
+   "right": 278
+  },
+  "Infotec": {
+   "models": 227,
+   "own": 227,
+   "judged": 227,
+   "right": 227
+  },
+  "Canon": {
+   "models": 203,
+   "borrowed": 75,
+   "judged": 200,
+   "right": 183,
+   "own": 125,
+   "ghostscript": 41,
+   "ghostscript_windows": 30,
+   "ghostscript_listed": 39,
+   "neither": 3
+  },
+  "Samsung": {
+   "models": 188,
+   "own": 153,
+   "judged": 187,
+   "right": 187,
+   "borrowed": 34,
+   "ghostscript": 20,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 20,
+   "neither": 1
+  },
+  "Kyocera": {
+   "models": 164,
+   "own": 161,
+   "judged": 164,
+   "right": 164,
+   "borrowed": 3
+  },
+  "Xerox": {
+   "models": 160,
+   "borrowed": 15,
+   "ghostscript": 8,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 7,
+   "judged": 154,
+   "right": 154,
+   "own": 139,
+   "neither": 6
+  },
+  "Brother": {
+   "models": 155,
+   "neither": 4,
+   "own": 143,
+   "judged": 151,
+   "right": 146,
+   "borrowed": 8,
+   "ghostscript": 6,
+   "ghostscript_windows": 1,
+   "ghostscript_listed": 6
+  },
+  "Oki": {
+   "models": 103,
+   "own": 74,
+   "judged": 101,
+   "right": 100,
+   "neither": 2,
+   "borrowed": 27,
+   "ghostscript": 10,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 10
+  },
+  "Toshiba": {
+   "models": 55,
+   "own": 55,
+   "judged": 55,
+   "right": 55
+  },
+  "Oce": {
+   "models": 52,
+   "own": 52,
+   "judged": 52,
+   "right": 51
+  },
+  "Konica Minolta": {
+   "models": 37,
+   "borrowed": 16,
+   "judged": 37,
+   "right": 37,
+   "own": 21
+  },
+  "Panasonic": {
+   "models": 37,
+   "own": 32,
+   "judged": 32,
+   "right": 32,
+   "neither": 5
+  },
+  "NEC": {
+   "models": 32,
+   "borrowed": 6,
+   "ghostscript": 6,
+   "ghostscript_windows": 1,
+   "ghostscript_listed": 5,
+   "judged": 29,
+   "right": 29,
+   "own": 23,
+   "neither": 3
+  },
+  "Apple": {
+   "models": 22,
+   "own": 12,
+   "judged": 22,
+   "right": 22,
+   "borrowed": 10,
+   "ghostscript": 2,
+   "ghostscript_windows": 2,
+   "ghostscript_listed": 0
+  },
+  "Minolta": {
+   "models": 22,
+   "borrowed": 11,
+   "judged": 20,
+   "right": 20,
+   "own": 9,
+   "neither": 2
+  },
+  "IBM": {
+   "models": 20,
+   "own": 20,
+   "judged": 20,
+   "right": 19
+  },
+  "Tektronix": {
+   "models": 16,
+   "borrowed": 4,
+   "ghostscript": 4,
+   "ghostscript_windows": 4,
+   "ghostscript_listed": 3,
+   "judged": 16,
+   "right": 16,
+   "own": 12
+  },
+  "Generic": {
+   "models": 13,
+   "own": 10,
+   "judged": 13,
+   "right": 13,
+   "borrowed": 3,
+   "ghostscript": 1,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 1
+  },
+  "Kodak": {
+   "models": 13,
+   "own": 2,
+   "judged": 13,
+   "right": 13,
+   "borrowed": 11
+  },
+  "DEC": {
+   "models": 12,
+   "own": 6,
+   "judged": 12,
+   "right": 12,
+   "borrowed": 6,
+   "ghostscript": 6,
+   "ghostscript_windows": 1,
+   "ghostscript_listed": 6
+  },
+  "Dymo": {
+   "models": 10,
+   "own": 10,
+   "judged": 10,
+   "right": 10
+  },
+  "Olympus": {
+   "models": 10,
+   "borrowed": 9,
+   "judged": 9,
+   "right": 9,
+   "neither": 1
+  },
+  "Seiko": {
+   "models": 10,
+   "borrowed": 9,
+   "judged": 10,
+   "right": 10,
+   "own": 1
+  },
+  "Star": {
+   "models": 10,
+   "borrowed": 2,
+   "ghostscript": 2,
+   "ghostscript_windows": 1,
+   "ghostscript_listed": 2,
+   "judged": 9,
+   "right": 9,
+   "own": 7,
+   "neither": 1
+  },
+  "Alps": {
+   "models": 9,
+   "borrowed": 9,
+   "ghostscript": 7,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 6,
+   "judged": 9,
+   "right": 9
+  },
+  "Fujitsu": {
+   "models": 9,
+   "borrowed": 5,
+   "ghostscript": 5,
+   "ghostscript_windows": 3,
+   "ghostscript_listed": 5,
+   "judged": 9,
+   "right": 9,
+   "own": 4
+  },
+  "Dell": {
+   "models": 8,
+   "borrowed": 4,
+   "judged": 8,
+   "right": 8,
+   "own": 4
+  },
+  "Texas Instruments": {
+   "models": 8,
+   "own": 8,
+   "judged": 8,
+   "right": 8
+  },
+  "Citizen": {
+   "models": 6,
+   "own": 6,
+   "judged": 6,
+   "right": 6
+  },
+  "Fuji Xerox": {
+   "models": 5,
+   "borrowed": 4,
+   "judged": 5,
+   "right": 5,
+   "own": 1
+  },
+  "Olivetti": {
+   "models": 5,
+   "own": 4,
+   "judged": 5,
+   "right": 5,
+   "borrowed": 1
+  },
+  "QMS": {
+   "models": 5,
+   "own": 4,
+   "judged": 4,
+   "right": 4,
+   "neither": 1
+  },
+  "Compaq": {
+   "models": 4,
+   "borrowed": 4,
+   "judged": 4,
+   "right": 4,
+   "ghostscript": 2,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 1
+  },
+  "Genicom": {
+   "models": 4,
+   "own": 4,
+   "judged": 4,
+   "right": 4
+  },
+  "Casio": {
+   "models": 3,
+   "borrowed": 3,
+   "judged": 3,
+   "right": 3
+  },
+  "InfoPrint": {
+   "models": 3,
+   "own": 3,
+   "judged": 3,
+   "right": 3
+  },
+  "Sony": {
+   "models": 3,
+   "own": 1,
+   "judged": 3,
+   "right": 3,
+   "borrowed": 2
+  },
+  "Tally": {
+   "models": 3,
+   "own": 3,
+   "judged": 3,
+   "right": 3
+  },
+  "Xante": {
+   "models": 3,
+   "own": 3,
+   "judged": 3,
+   "right": 3
+  },
+  "Avery": {
+   "models": 2,
+   "own": 2,
+   "judged": 2,
+   "right": 2
+  },
+  "Fujifilm": {
+   "models": 2,
+   "borrowed": 2,
+   "judged": 2,
+   "right": 2
+  },
+  "Pentax": {
+   "models": 2,
+   "borrowed": 2,
+   "judged": 2,
+   "right": 2
+  },
+  "Anitech": {
+   "models": 1,
+   "own": 1,
+   "judged": 1,
+   "right": 1
+  },
+  "CalComp": {
+   "models": 1,
+   "own": 1,
+   "judged": 1,
+   "right": 0
+  },
+  "CItoh": {
+   "models": 1,
+   "own": 1,
+   "judged": 1,
+   "right": 1
+  },
+  "Heidelberg": {
+   "models": 1,
+   "own": 1,
+   "judged": 1,
+   "right": 1
+  },
+  "Hitachi": {
+   "models": 1,
+   "own": 1,
+   "judged": 1,
+   "right": 1
+  },
+  "Imagen": {
+   "models": 1,
+   "borrowed": 1,
+   "ghostscript": 1,
+   "ghostscript_windows": 0,
+   "ghostscript_listed": 1,
+   "judged": 1,
+   "right": 1
+  },
+  "Imagistics": {
+   "models": 1,
+   "own": 1,
+   "judged": 1,
+   "right": 1
+  },
+  "LaserMaster": {
+   "models": 1,
+   "neither": 1
+  },
+  "Mitsubishi": {
+   "models": 1,
+   "borrowed": 1,
+   "judged": 1,
+   "right": 1
+  },
+  "PCPI": {
+   "models": 1,
+   "own": 1,
+   "judged": 1,
+   "right": 1
+  },
+  "Printrex": {
+   "models": 1,
+   "neither": 1
+  },
+  "Raven": {
+   "models": 1,
+   "own": 1,
+   "judged": 1,
+   "right": 1
+  },
+  "SiPix": {
+   "models": 1,
+   "borrowed": 1,
+   "ghostscript": 1,
+   "ghostscript_windows": 1,
+   "ghostscript_listed": 1,
+   "judged": 1,
+   "right": 1
+  }
+ },
+ "state": "2026-12-11, commit a097433",
+ "unseen": {
+  "right": 2874,
+  "judged": 2977
+ }
+}
