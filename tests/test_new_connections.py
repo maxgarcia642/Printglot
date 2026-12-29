@@ -544,17 +544,37 @@ def test_a_step_is_just_bytes_elsewhere(tmp_path):
 
 # ---------------------------------------------------------------- old buses, through other programs
 
+STAND_IN = r"""
+import json, os, sys
+log, keeps, refuses, says = json.loads(%r)
+with open(log, "a", newline="\n", encoding="utf-8") as f:
+    f.write(" ".join(sys.argv[1:]) + "\n")
+if refuses in sys.argv[1:2]:
+    os._exit(1)
+if says:                                                 # it gives up at once, and does not care what else is sent
+    os.write(2, says.encode())
+    os._exit(2)
+if keeps is None or keeps in sys.argv[1:2]:
+    with open(log + ".data", "ab") as f:
+        f.write(sys.stdin.buffer.read())
+"""
+
+
 @pytest.fixture
 def program(tmp_path, monkeypatch):
     """A stand-in for a program that this computer does not have.  It writes down how it was called and what it was given."""
-    log = tmp_path / "calls"
+    log, folder = tmp_path / "calls", tmp_path / "bin"
+    folder.mkdir()
+    monkeypatch.setenv("PATH", str(folder) + os.pathsep + os.environ["PATH"])
 
-    def make(name, body="cat >> %s.data"):
-        p = tmp_path / "bin" / name
-        p.parent.mkdir(exist_ok=True)
-        p.write_text("#!/bin/sh\necho \"$@\" >> %s\n%s\n" % (log, body % log if "%s" in body else body))
-        p.chmod(0o755)
-        monkeypatch.setenv("PATH", "%s:%s" % (p.parent, os.environ["PATH"]))
+    def make(name, keeps=None, refuses=None, says=None):
+        (folder / (name + ".py")).write_text(STAND_IN % json.dumps([str(log), keeps, refuses, says]), encoding="utf-8")
+        start = '"%s" "%s"' % (sys.executable, folder / (name + ".py"))
+        if os.name == "nt":
+            (folder / (name + ".cmd")).write_text("@%s %%*\n@exit /b %%errorlevel%%\n" % start, encoding="utf-8")
+        else:
+            (folder / name).write_text("#!/bin/sh\nexec %s \"$@\"\n" % start, encoding="utf-8")
+            (folder / name).chmod(0o755)
         return log
     return make
 
@@ -570,9 +590,10 @@ def test_appletalk(sample, program, evidence):
     assert (log.parent / "calls.data").read_bytes() == b"".join(bytes(x) for x in job) and ctx.sent > 1000
     open_transport("pap://Office?eof=no").send(iter([b"y"]), Sending())
     assert log.read_text().splitlines()[1] == "-E -p Office"
-    program("pap", "cat > /dev/null; echo 'Office:LaserWriter@*: No such printer' >&2; exit 2")
-    with pytest.raises(Unreachable, match="No such printer"):
-        open_transport("appletalk://Office").send(iter([b"x"]), Sending())
+    program("pap", says="Office:LaserWriter@*: No such printer")
+    for job in ([b"x"], [b"x" * 1024] * 400):            # the long one meets a closed pipe
+        with pytest.raises((Unreachable, SendFailed), match="No such printer"):
+            open_transport("appletalk://Office").send(iter(job), Sending())
     for bad in ("appletalk://", "appletalk://-E", "appletalk://a@b@c", "appletalk://" + "x" * 33):
         with pytest.raises(PrintglotError):
             open_transport(bad)
@@ -582,14 +603,14 @@ def test_appletalk(sample, program, evidence):
 def test_commodore_bus(sample, program, evidence):
     with pytest.raises(Unreachable, match="OpenCBM"):
         open_transport("cbm://4").send(iter([b"x"]), Sending())
-    log = program("cbmctrl", '[ "$1" = write ] && cat >> %s.data; exit 0')
+    log = program("cbmctrl", keeps="write")
     _, job = steps(sample, make("commodore"))
     open_transport("cbm://4").send(iter(job), Sending())
     # the same five commands that OpenCBM's own manual gives for sending a file to a printer
     assert log.read_text().splitlines() == ["lock", "listen 4 0", "write", "unlisten", "unlock"]
     assert (log.parent / "calls.data").read_bytes() == b"".join(bytes(x) for x in job)
     log.unlink()
-    program("cbmctrl", '[ "$1" = listen ] && exit 1; exit 0')
+    program("cbmctrl", keeps="write", refuses="listen")
     with pytest.raises(Unreachable, match="number 5"):
         open_transport("cbm://5/7").send(iter([b"x"]), Sending())
     assert log.read_text().splitlines() == ["lock", "listen 5 7", "unlock"]

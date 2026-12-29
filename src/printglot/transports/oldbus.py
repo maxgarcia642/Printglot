@@ -5,6 +5,7 @@ program still speaks each of them, and Printglot hands the job over to it.
 """
 from __future__ import annotations
 
+import errno
 import re
 import shutil
 import subprocess
@@ -26,8 +27,9 @@ def _hand_over(command, chunks, ctx, seconds: float = 600) -> None:
                     p.stdin.flush()
                     ctx.sent += len(part)
                 p.stdin.close()
-            except BrokenPipeError:                      # it gave up; its exit code says so
-                pass
+            except OSError as e:                         # it gave up; its exit code says so
+                if e.errno not in (errno.EPIPE, errno.EINVAL):       # Windows has two names for a closed pipe
+                    raise
             code = p.wait(seconds)
         except subprocess.TimeoutExpired:
             raise SendFailed("The printer stopped taking data.")

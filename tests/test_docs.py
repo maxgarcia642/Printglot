@@ -1,5 +1,6 @@
 """The documentation must not promise what the program does not do."""
 import json
+import os
 import pathlib
 import re
 import shlex
@@ -25,6 +26,13 @@ def commands():
             yield f.name, line
 
 
+def here(uri):
+    """The same kind of address on this computer.  The examples name ports the way Linux does."""
+    if os.name != "nt":
+        return uri
+    return re.sub(r"^serial:///dev/\w+", "serial://COM3", re.sub(r"^parallel:///dev/\w+", "parallel://LPT1", uri))
+
+
 @pytest.mark.parametrize("where,line", list(commands()))
 def test_every_command_in_the_docs_is_valid(where, line):
     try:
@@ -37,7 +45,7 @@ def test_every_command_in_the_docs_is_valid(where, line):
         for item in getattr(a, "option", None) or []:
             assert item.split("=")[0] in langs.get(a.language).options, item
     if getattr(a, "uri", None):
-        open_transport(a.uri)
+        open_transport(here(a.uri))
     if getattr(a, "media", None):
         lookup(a.media)
 
