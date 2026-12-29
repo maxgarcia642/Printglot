@@ -96,6 +96,9 @@ def c_serve(a):
         print("  %-22s %s" % (p.name[:22], app.service.printer_uri(p, host=here)))
     if not app.store.all():
         print("  No printers yet. Open the control page, or run: printglot discover")
+    left = sum(1 for j in app.spooler.jobs() if not j.done)
+    if left:
+        print("  Still waiting from last time, and printing now: %d job%s" % (left, "" if left == 1 else "s"))
     stop = threading.Event()
     for s in (signal.SIGINT, signal.SIGTERM):
         signal.signal(s, lambda *_: stop.set())

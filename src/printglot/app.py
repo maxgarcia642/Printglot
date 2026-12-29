@@ -103,6 +103,8 @@ class App:
         self.port = self.http.server_address[1]
         self.service.base = ("https" if self.tls else "http",
                              self.host_label + ".local" if self.announce else "localhost", self.port)
+        for job in self.spooler.keep():
+            self.log("'%s' was waiting when Printglot stopped. %s" % (job.options.title, job.message or "It prints now."))
         threading.Thread(target=self.http.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True, name="http").start()
         threading.Thread(target=self._watch, daemon=True, name="settings").start()
         if self.announce:

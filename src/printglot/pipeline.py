@@ -178,9 +178,19 @@ def print_file(printer: Printer, path: str, job: JobOptions, fmt: Optional[str] 
         return ctx
     firmware.wake(printer, link, ctx)
     repeat = job.copies if lang.group == "Driverless" and ctx.content_type == content_type(printer) else 1
-    for _ in range(max(1, repeat)):
-        link.send(make(), ctx)
+    _copy_by_copy(link, make, ctx, repeat)
     return ctx
+
+
+def _copy_by_copy(link, make, ctx: Sending, copies: int) -> None:
+    """For printers that do not count: the job once for every copy."""
+    for n in range(max(1, copies)):
+        try:
+            link.send(make(), ctx)
+        except Unreachable as e:
+            if n == 0:
+                raise
+            raise SendFailed("The printer stopped answering after copy %d of %d. %s" % (n, copies, e))
 
 
 def _picture_by_picture(printer: Printer, path: str, fmt: str, job: JobOptions, ctx: Sending, link, on_page) -> None:
@@ -199,8 +209,7 @@ def _picture_by_picture(printer: Printer, path: str, fmt: str, job: JobOptions, 
             if getattr(link, "takes_ticket", False):
                 link.print_again(make, ctx, printer.caps)
             else:
-                for _ in range(max(1, min(job.copies, 100))):
-                    link.send(make(), ctx)
+                _copy_by_copy(link, make, ctx, min(job.copies, 100))
         except Unreachable as e:
             if i == 1:
                 raise

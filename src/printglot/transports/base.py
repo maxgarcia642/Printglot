@@ -30,11 +30,37 @@ class Sending:
     content_type: str = "application/octet-stream"
     cancel: threading.Event = field(default_factory=threading.Event)
     report: Callable[[str], None] = lambda message: None     # plain-language status
-    sent: int = 0
+    starting: Callable[[], None] = lambda: None              # told once, just before the first byte leaves
+    begun: bool = False
+    _sent: int = 0
 
     def check(self):
         if self.cancel.is_set():
             raise Canceled("The job was canceled.")
+
+    def begin(self):
+        """Every connection calls this right before it hands over the first byte of a document.
+
+        From then on the job may have printed, so it is never sent again without being asked.
+        """
+        if not self.begun:
+            self.begun = True
+            self.starting()
+
+    def restart(self):
+        """Another attempt, after one from which nothing reached the printer."""
+        self.begun, self._sent = False, 0
+
+    @property
+    def sent(self) -> int:
+        """Bytes that the printer has taken."""
+        return self._sent
+
+    @sent.setter
+    def sent(self, count: int):
+        if count:
+            self.begin()                                     # for a connection that did not say so itself
+        self._sent = count
 
 
 class Address:
@@ -78,12 +104,16 @@ class Address:
 class Transport:
     scheme = ""
     title = ""
+    beside_the_web_server = False                            # True when it has to run in the service's own process
 
     def __init__(self, address: Address):
         self.address = address
 
     def send(self, chunks: Iterable[bytes], ctx: Sending) -> None:
         raise NotImplementedError
+
+    def check_service(self) -> None:
+        """Raise a PrintglotError when this connection needs the running service and this is not it."""
 
     def device_id(self) -> Optional[Dict[str, str]]:
         """Ask the printer who it is, when the connection allows that."""

@@ -34,6 +34,7 @@ def _write_fd(fd: int, chunks, ctx: Sending, size: int = 8192):
     for piece in pieces(chunks, size):
         view = memoryview(piece)
         since, warned = time.monotonic(), False
+        ctx.begin()
         while view:
             ctx.check()
             _, w, _ = select.select([], [fd], [], 1.0)
@@ -191,6 +192,7 @@ class USB(Transport):
                 e.bEndpointAddress) == usb.util.ENDPOINT_OUT)
             for piece in pieces(chunks):
                 view = memoryview(piece)
+                ctx.begin()
                 while view:
                     ctx.check()
                     try:
@@ -355,6 +357,7 @@ class File(Transport):
             with open(part, "wb") as f:
                 for c in chunks:
                     ctx.check()
+                    ctx.begin()
                     f.write(c)
                     ctx.sent += len(c)
             if not special:

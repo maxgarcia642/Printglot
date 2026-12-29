@@ -64,7 +64,7 @@ function Find-Python {
 
 if ($Uninstall) {
     Stop-Printglot
-    foreach ($Item in $Startup, $Menu, $Command, $App) {
+    foreach ($Item in $Startup, $Menu, $Command, $App, (Join-Path $Base 'spool')) {
         if (Test-Path -LiteralPath $Item) { Remove-Item -LiteralPath $Item -Recurse -Force }
     }
     if ($DeleteSettings -and (Test-Path -LiteralPath $Base)) { Remove-Item -LiteralPath $Base -Recurse -Force }

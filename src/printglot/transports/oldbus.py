@@ -23,6 +23,7 @@ def _hand_over(command, chunks, ctx, seconds: float = 600) -> None:
             try:
                 for part in pieces(chunks, 1024):
                     ctx.check()
+                    ctx.begin()
                     p.stdin.write(part)
                     p.stdin.flush()
                     ctx.sent += len(part)

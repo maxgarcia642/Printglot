@@ -111,6 +111,7 @@ class IppClient:
                 for b in document:
                     if ctx:
                         ctx.check()
+                        ctx.begin()
                         ctx.sent += len(b)
                     put(b)
                     sent = True

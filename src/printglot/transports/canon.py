@@ -145,6 +145,7 @@ class BJNP(Transport):
         while data:
             ctx.check()
             number = number + 1 & 0xFFFF
+            ctx.begin()
             try:
                 s.sendall(pack(PRINT, number, session, data))
                 head = self._read(s, _HEAD.size)

@@ -38,7 +38,7 @@ stop_service() {
 if [ "$remove" = yes ]; then
     stop_service
     rm -f "$unit" "$command_link"
-    rm -rf "$app"
+    rm -rf "$app" "$base/spool"
     echo "Printglot is removed. Your printers are still listed in $base/printers.json"
     exit 0
 fi
@@ -88,6 +88,7 @@ Description=Printglot print service
 ExecStart="$app/bin/printglot" serve $share
 Restart=on-failure
 RestartSec=3
+KillMode=mixed
 NoNewPrivileges=yes
 
 [Install]

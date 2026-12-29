@@ -420,6 +420,94 @@ def test_obex_push(tmp_path, evidence):
     evidence("connection:obex", "obexpushd, without a radio", "the picture arrived unchanged", True)
 
 
+# ---------------------------------------------------------------- the last moment
+
+DOC = b"\xff\xd8\xff" + b"this must not get out " * 400
+
+
+def taken_away(send):
+    """After a crash, another process may already print the same job.  So every connection has to ask before its first byte."""
+    def refuse():
+        raise Canceled("Another process has this job.")
+    with pytest.raises(Canceled, match="Another process"):
+        send(iter([DOC[:500], DOC[500:]]), Sending(job=JobOptions(title="x"), content_type="image/jpeg", starting=refuse))
+
+
+class Ledger:
+    """Takes whatever comes, answers each piece the same way, and writes everything down."""
+
+    def __init__(self, reply=b""):
+        self.heard, self.gone, self.s = b"", threading.Event(), socket.create_server(("127.0.0.1", 0))
+        self.port = self.s.getsockname()[1]
+
+        def run():
+            c, _ = self.s.accept()
+            with c:
+                try:
+                    while True:
+                        b = c.recv(65536)
+                        if not b:
+                            break
+                        self.heard += b
+                        c.sendall(reply)
+                except OSError:
+                    pass
+            self.gone.set()
+        threading.Thread(target=run, daemon=True).start()
+
+
+@pytest.mark.parametrize("uri, reply", [("socket://127.0.0.1:%d", b""), ("lpd://127.0.0.1:%d/lp", b"\0"),
+                                        ("obex://127.0.0.1:%d", b"\xa0\0\x07\x10\0\x20\0")])
+def test_a_job_can_be_taken_away_at_the_last_moment(uri, reply):
+    far = Ledger(reply)
+    taken_away(open_transport(uri % far.port).send)
+    assert far.gone.wait(10) and b"this must not" not in far.heard
+
+
+def test_nothing_is_uploaded_when_a_job_is_taken_away(pixma, service, ftp_server, tmp_path):
+    taken_away(open_transport("bjnp://127.0.0.1:%d" % pixma.port).send)
+    port, box = mail_server()
+    taken_away(open_transport("mail://a@example.com?server=127.0.0.1:%d&from=me@example.com" % port).send)
+    ftp_port, uploads = ftp_server
+    (uploads / "in").mkdir()
+    taken_away(open_transport("ftp://127.0.0.1:%d/in" % ftp_port).send)
+    out = tmp_path / "out"
+    service.add_printer(id="files", name="Files", uri=out.as_uri() + "/", language="jpeg")
+    taken_away(open_transport("ipp://127.0.0.1:%d/ipp/print/files" % service.port).send)
+    taken_away(open_transport((tmp_path / "direct").as_uri() + "/").send)
+    time.sleep(1)
+    assert not pixma.data and "DATA" not in box["said"] and not any(f.stat().st_size for f in (uploads / "in").iterdir())
+    assert not out.exists() or not os.listdir(out)
+    assert os.listdir(tmp_path / "direct") == []
+
+
+def test_nothing_goes_out_by_radio_or_through_another_program_when_a_job_is_taken_away(radio, tmp_path, monkeypatch):
+    from printglot.transports import oldbus, system
+    device = cat_device(Ear())
+    radio.append(device)
+    taken_away(open_transport("ble://gb03?pace=0").send)
+    assert not device.pieces
+    note = tmp_path / "note"
+    keep = "import sys; open(sys.argv[-1], 'wb').write(sys.stdin.buffer.read())"
+    taken_away(lambda chunks, ctx: oldbus._hand_over([sys.executable, "-c", keep, str(note)], chunks, ctx))
+    assert not note.exists() or not note.read_bytes()
+    if os.name == "nt":
+        from printglot.transports import windows
+        note.write_bytes(b"")
+        taken_away(lambda chunks, ctx: windows.write_device(str(note), chunks, ctx))
+        assert not note.read_bytes()
+        return
+    for program in ("lp", "smbclient"):
+        (tmp_path / program).write_text("#!/bin/sh\ntouch %s.ran\ncat > %s.in\n" % (tmp_path / program, tmp_path / program))
+        (tmp_path / program).chmod(0o755)
+    monkeypatch.setenv("PATH", "%s:%s" % (tmp_path, os.environ["PATH"]))
+    monkeypatch.setitem(system._ENV, "PATH", os.environ["PATH"])
+    taken_away(open_transport("queue://Office").send)
+    assert not (tmp_path / "lp.ran").exists()
+    taken_away(open_transport("smb://server/printer").send)
+    assert not (tmp_path / "smbclient.in").exists() or not (tmp_path / "smbclient.in").read_bytes()
+
+
 # ---------------------------------------------------------------- printers that fetch their jobs
 
 @pytest.fixture
@@ -527,6 +615,15 @@ def test_pickup_waits_and_gives_up(service):
     for bad in ("pickup://", "pickup://a/b", "pickup://a b"):
         with pytest.raises(PrintglotError):
             open_transport(bad)
+
+
+def test_a_printer_that_comes_too_late_gets_nothing():
+    """The job goes back to the queue at the very moment at which the printer asks for it.  One of the two must win."""
+    left = []
+    job = pickup.Waiting(b"\x89PNG\r\n\x1a\n", "image/png", lambda: left.append(1))
+    assert job.withdraw() and job.fetch() == b"" and not left
+    job = pickup.Waiting(b"\x89PNG\r\n\x1a\n", "image/png", lambda: left.append(1))
+    assert job.fetch() == job.data and not job.withdraw() and left == [1]
 
 
 def test_pickup_needs_the_service(monkeypatch):

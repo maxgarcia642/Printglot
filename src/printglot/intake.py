@@ -234,8 +234,16 @@ class Folder(threading.Thread):
             return None
         dest = "failed"
         try:
-            job = self.app.spooler.submit_file(printer, path, JobOptions(title=os.path.splitext(name)[0], user="folder"))
+            st = os.stat(path)
+            origin = "%s|%d|%d" % (path, st.st_size, st.st_mtime_ns)
+            job = next((j for j in self.app.spooler.jobs() if j.origin == origin), None)     # from before a restart
+            if job is None:
+                job = self.app.spooler.submit_file(printer, path, JobOptions(title=os.path.splitext(name)[0], user="folder"),
+                                                   origin=origin)
             self.app.spooler.wait(job, 3600)
+            if not job.done:
+                return None                          # the service is stopping, or this is a very long job
+            job.origin = ""
             dest = "printed" if job.state == 9 else "failed"
         except OSError:
             return None                              # it cannot be read yet: the program writing it still has it

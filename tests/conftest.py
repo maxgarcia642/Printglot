@@ -15,6 +15,19 @@ def sample():
     return os.path.join(HERE, "fixtures", "sample.pdf")
 
 
+@pytest.fixture(autouse=True)
+def first_byte(monkeypatch):
+    """Every connection has to call begin() before its first byte leaves, and not leave that to the count of bytes sent."""
+    from printglot.transports import Sending
+    plain = Sending.sent
+
+    def count(self, n):
+        who = sys._getframe(1).f_globals["__name__"]
+        assert self.begun or not n or not who.startswith(("printglot.transports", "printglot.ipp")), who + " sent before begin()"
+        plain.fset(self, n)
+    monkeypatch.setattr(Sending, "sent", property(plain.fget, count))
+
+
 @pytest.fixture
 def evidence(request):
     """Record what actually checked an encoder.  Only a passing test may call this last.

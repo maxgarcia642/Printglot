@@ -8,26 +8,35 @@ The parent writes the order to the child's input and closes it.  The child answe
 with lines of JSON: progress and, at the end, how it went.  To cancel, the parent
 creates a file that the child looks for.  (The child must not wait for messages on
 its input: on Windows, a thread waiting there freezes every library being loaded.)
+
+Just before the first byte leaves for the printer, the child leaves a mark beside the
+document.  Only one process can make that mark, so a job is never sent twice, not even
+when the service crashes and starts again while an old child is still drawing.
 """
 from __future__ import annotations
 
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from pathlib import Path
 from typing import Callable, Optional
 
 from . import errors
 from .config import Printer
-from .errors import Canceled, DocumentError, PrintglotError
+from .errors import Canceled, DocumentError, PrintglotError, SendFailed, Unreachable
 from .page import JobOptions
-from .transports import Sending
+from .transports import Sending, Transport, open_transport
 
 GRACE = 8.0                            # seconds a canceled job gets to stop by itself
+# How a child ends when the system puts an end to it, as it does while the computer shuts down.
+SHUT_DOWN = (0x40010004, 0xC000013A) if os.name == "nt" else (-signal.SIGTERM, -signal.SIGHUP, -signal.SIGINT)
 
 
 def is_running(pid: int) -> bool:
@@ -51,11 +60,87 @@ def is_running(pid: int) -> bool:
     return True
 
 
+def _has_ended(pid: int) -> Callable[[], bool]:
+    """A question to ask again and again: has the service that started this process ended?"""
+    if os.name == "nt":
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32")
+        k32.OpenProcess.restype = ctypes.c_void_p
+        h = k32.OpenProcess(0x100000, False, pid)            # held on to, so that no other process gets the same number
+        return lambda: not h or k32.WaitForSingleObject(ctypes.c_void_p(h), 0) == 0
+    first = os.getppid()
+    return lambda: os.getppid() != first or not is_running(pid)
+
+
+# ---------------------------------------------------------------- the mark
+
+def settle(path: str) -> None:
+    """Make sure that a file is on the disk and not only in memory."""
+    for where in (path, os.path.dirname(path)) if os.name != "nt" else (path,):
+        fd = os.open(where, os.O_RDONLY if os.name != "nt" else os.O_RDWR | os.O_BINARY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def leave_mark(path: str) -> None:
+    """Note that a job is on its way.  Whoever finds the note must not send the job."""
+    try:
+        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        settle(path)
+    except FileExistsError:
+        raise SendFailed("This job was already on its way when Printglot started again.")
+    except OSError:
+        pass                                                 # a disk in trouble must not keep the job from printing
+
+
+def _forget(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
 # ---------------------------------------------------------------- the parent's side
 
 def run_job(printer: Printer, path: str, job: JobOptions, fmt: Optional[str], ctx: Sending,
-            on_page: Callable[[int, Optional[int]], None]) -> None:
-    """Like pipeline.print_file, but in another process.  Raises the same errors."""
+            on_page: Callable[[int, Optional[int]], None], mark: Optional[str] = None) -> None:
+    """Like pipeline.print_file, but in another process.  Raises the same errors.
+
+    `mark` is where to note that the job is on its way.  The note is gone again if nothing left after all.
+    """
+    link = open_transport(printer.uri)
+    if link.beside_the_web_server:
+        _draw_here_send_there(link, printer, path, job, fmt, ctx, on_page, mark)
+    else:
+        _run(printer, path, job, fmt, ctx, on_page, mark)
+
+
+def _draw_here_send_there(link: Transport, printer: Printer, path: str, job: JobOptions, fmt: Optional[str], ctx: Sending, on_page,
+                          mark: Optional[str]) -> None:
+    """Some printers fetch their jobs from the web server, which is in this process.  Only the drawing happens in another."""
+    link.check_service()
+    folder = tempfile.mkdtemp(dir=os.path.dirname(path), prefix="drawn-")
+    try:
+        _run(replace(printer, uri=Path(folder).as_uri() + "/"), path, job, fmt, Sending(job=job, cancel=ctx.cancel), on_page, None)
+        if mark:
+            ctx.starting = lambda: leave_mark(mark)
+        for name in sorted(os.listdir(folder), key=lambda n: (len(n), n)):       # name, name-2, name-3 and so on
+            with open(os.path.join(folder, name), "rb") as f:
+                data = f.read()
+            try:
+                link.send([data], ctx)
+            except Unreachable as e:
+                if not ctx.begun:
+                    raise
+                raise SendFailed("The printer did not come back for the rest of the job. %s" % e)
+    finally:
+        ctx.starting = lambda: None
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def _run(printer: Printer, path: str, job: JobOptions, fmt: Optional[str], ctx: Sending, on_page, mark: Optional[str]) -> None:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (root, env.get("PYTHONPATH"))))
@@ -68,7 +153,7 @@ def run_job(printer: Printer, path: str, job: JobOptions, fmt: Optional[str], ct
     result = None
     try:
         order = {"printer": asdict(printer), "options": asdict(job), "path": path, "format": fmt, "stop": stop,
-                 "parent": os.getpid()}
+                 "parent": os.getpid(), "mark": mark}
         try:
             child.stdin.write(json.dumps(order).encode())
             child.stdin.close()
@@ -95,14 +180,17 @@ def run_job(printer: Printer, path: str, job: JobOptions, fmt: Optional[str], ct
                 pipe.close()
             except OSError:
                 pass
-        if os.path.exists(stop):
-            os.unlink(stop)
+        _forget(stop)
     if result is None:
         if ctx.cancel.is_set():
             raise Canceled("The job was canceled.")
-        if ctx.sent:
-            raise errors.SendFailed("Printing stopped unexpectedly part of the way through (code %s)." % code)
+        if ctx.sent or mark and os.path.exists(mark):
+            raise SendFailed("Printing stopped unexpectedly part of the way through (code %s)." % code)
+        if code in SHUT_DOWN:
+            raise Unreachable("The computer stopped this job before it was sent.")
         raise DocumentError("This document could not be drawn: the page renderer stopped unexpectedly (code %s)." % code)
+    if mark and (result["result"] == "Unreachable" or result["result"] == "Canceled" and not result.get("sent")):
+        _forget(mark)                               # nothing has reached the printer after all
     if result["result"] != "ok":
         raise getattr(errors, result["result"], PrintglotError)(result.get("error") or "Printing failed.")
 
@@ -119,6 +207,7 @@ def _watch_cancel(child, ctx: Sending, finished: threading.Event, stop: str):
         pass
     if not finished.wait(GRACE):
         _kill(child)
+    _forget(stop)                                   # it may have been made just after the job had ended
 
 
 def _kill(child):
@@ -150,15 +239,22 @@ def main() -> int:
     o = order["options"]
     o["page_ranges"] = [tuple(r) for r in o["page_ranges"]]
     job, printer = JobOptions(**o), Printer(**order["printer"])
-    ctx = Sending(job=job, report=lambda message: say(message=message))
+    alone = _has_ended(order["parent"])
+
+    def starting():
+        """The last moment at which the job can still be left to someone else."""
+        if alone():
+            raise Canceled("The service has stopped.")
+        if order.get("mark"):
+            leave_mark(order["mark"])
+
+    ctx = Sending(job=job, report=lambda message: say(message=message), starting=starting)
 
     def mind():
-        last = turn = 0
+        last = 0
         while True:
             time.sleep(0.3)
-            turn += 1
-            # stop when asked to, or when the service itself has gone
-            if os.path.exists(order["stop"]) or (turn % 10 == 0 and not is_running(order["parent"])):
+            if os.path.exists(order["stop"]) or alone():
                 ctx.cancel.set()
             if ctx.sent != last:
                 last = ctx.sent

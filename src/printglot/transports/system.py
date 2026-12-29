@@ -77,9 +77,11 @@ class Queue(Transport):
                 for c in chunks:
                     ctx.check()
                     f.write(c)
-                    ctx.sent += len(c)
+                size = f.tell()
                 f.close()
+                ctx.begin()
                 r = subprocess.run(cmd + [f.name], capture_output=True, text=True, timeout=300, env=_ENV)
+                ctx.sent += size
             finally:
                 os.unlink(f.name)
         if r.returncode:

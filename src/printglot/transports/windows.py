@@ -164,6 +164,7 @@ def write_queue(name: str, chunks, ctx: Sending) -> None:
                 ctx.check()
                 data = bytes(piece)
                 done = W.DWORD()
+                ctx.begin()
                 if not WritePrinter(h, data, len(data), ctypes.byref(done)) or done.value != len(data):
                     raise SendFailed("Windows stopped accepting the job for '%s'." % name)
                 ctx.sent += len(data)
@@ -236,6 +237,7 @@ def print_pdf(name: str, path: str, ctx: Sending) -> None:
                     stride = (img.width * 3 + 3) & ~3
                     data = img.tobytes("raw", "BGR", stride, -1)                    # bottom row first
                     head = BITMAPINFOHEADER(40, img.width, img.height, 1, 24, 0, len(data), 0, 0, 0, 0)
+                    ctx.begin()
                     if StartPage(dc) <= 0:
                         raise SendFailed("Windows stopped accepting the job for '%s'." % name)
                     StretchDIBits(dc, -ox, -oy, pw, ph, 0, 0, img.width, img.height, data, ctypes.byref(head), 0,
@@ -300,6 +302,7 @@ def _pour(h, chunks, ctx: Sending, size: int) -> None:
         while data:
             ctx.check()
             done = W.DWORD()
+            ctx.begin()
             if not WriteFile(h, data, len(data), ctypes.byref(done), None):
                 raise SendFailed("The printer was disconnected in the middle of the job.")
             ctx.sent += done.value

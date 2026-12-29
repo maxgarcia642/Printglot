@@ -202,7 +202,7 @@ def items_height(items):
 
 def xqx(data):
     setup, i = _after(data, b",XQX")
-    sides = []
+    sides, parts = [], []
     while True:
         kind, count = struct.unpack(">2I", data[i:i + 8])
         i += 8

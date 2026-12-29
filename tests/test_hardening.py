@@ -281,7 +281,7 @@ def test_lpd_takes_no_orders_it_should_not(app, tmp_path, monkeypatch):
     assert sorted(open(j.path, "rb").read() for j in app.spooler.jobs()) == [b"hello\n", b"second!\n"]
     with app.spooler._lock:
         for j in list(app.spooler._jobs.values()):
-            app.spooler._unlink(j.path)
+            app.spooler._clear(j.path)
         app.spooler._jobs.clear()
 
     # a length below zero meant "read until the sender hangs up", into memory

@@ -246,6 +246,7 @@ class _Link:
             for i in range(0, len(c), size):
                 self._hold()
                 part = bytes(c[i:i + size])
+                self.ctx.begin()
                 try:
                     self._do(self.client.write_gatt_char(into, part, response=not quick), 30)
                 except Exception:

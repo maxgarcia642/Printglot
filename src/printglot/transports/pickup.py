@@ -14,7 +14,7 @@ import secrets
 import threading
 import time
 from html import unescape
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 from urllib.parse import parse_qs
 
 from ..errors import PrintglotError, SendFailed, Unreachable
@@ -26,12 +26,28 @@ serving = False                                          # set by the web server
 class Waiting:
     """One job, from the time it is ready until the printer says how it went."""
 
-    def __init__(self, data: bytes, kind: str):
-        self.data, self.kind = data, kind
+    def __init__(self, data: bytes, kind: str, leaving: Callable[[], None] = lambda: None):
+        self.data, self.kind, self.leaving = data, kind, leaving
         self.token = secrets.token_hex(8)
         self.fetched = threading.Event()
         self.over = threading.Event()
+        self.withdrawn = False
         self.trouble = ""
+
+    def fetch(self) -> bytes:
+        """The printer has come for it.  Nothing is left for a printer that comes too late."""
+        with _lock:
+            if self.withdrawn:
+                return b""
+            self.leaving()
+            self.fetched.set()
+        return self.data
+
+    def withdraw(self) -> bool:
+        """Take the job back.  False when the printer has it already."""
+        with _lock:
+            self.withdrawn = not self.fetched.is_set()
+        return self.withdrawn
 
 
 _jobs: Dict[str, Waiting] = {}
@@ -51,6 +67,7 @@ def kind_of(data: bytes) -> str:
 class Pickup(Transport):
     scheme = "pickup"
     title = "The printer fetches its jobs (Star CloudPRNT, Epson Server Direct Print)"
+    beside_the_web_server = True
 
     def __init__(self, a):
         super().__init__(a)
@@ -60,16 +77,19 @@ class Pickup(Transport):
                                  "with a name of letters, digits and dashes.")
         self.patience = a.number("wait", 600)
 
-    def send(self, chunks, ctx: Sending):
+    def check_service(self) -> None:
         if not serving:
             raise PrintglotError("This printer fetches its jobs from the running service. Start it with 'printglot serve' and print "
                                  "from there.")
+
+    def send(self, chunks, ctx: Sending):
+        self.check_service()
         parts = []
         for c in chunks:
             ctx.check()
             parts.append(c)
-        job = Waiting(b"".join(parts), "")
-        job.kind = kind_of(job.data)
+        data = b"".join(parts)
+        job = Waiting(data, kind_of(data), ctx.begin)
         with _lock:
             if self.name in _jobs:
                 raise Unreachable("Another job is still waiting for this printer.")
@@ -83,7 +103,7 @@ class Pickup(Transport):
                     ctx.report("The printer has fetched the job.")
                     told = True
                 if time.monotonic() - start > self.patience:
-                    if job.fetched.is_set():
+                    if not job.withdraw():
                         return                           # some never say how it went
                     raise Unreachable("The printer has not asked for its job. Check that its server address ends in /pickup/%s." % self.name)
             if job.trouble:
@@ -91,6 +111,7 @@ class Pickup(Transport):
             if not told:
                 ctx.sent += len(job.data)
         finally:
+            job.withdraw()
             with _lock:
                 _jobs.pop(self.name, None)
 
@@ -116,9 +137,10 @@ def answer(method: str, name: str, query: Dict[str, str], kind: str, body: bytes
         return 200, json.dumps(ready).encode(), "application/json"
     if method == "POST":                                 # Epson asks with a web form
         form = {k: v[0] for k, v in parse_qs(body.decode("utf-8", "replace")).items()}
-        if form.get("ConnectionType") == "GetRequest" and job and job.kind == "text/xml" and not job.fetched.is_set():
-            job.fetched.set()
-            page = re.sub(rb"^\s*<\?xml[^>]*\?>\s*", b"", job.data)
+        page = job.fetch() if form.get("ConnectionType") == "GetRequest" and job and job.kind == "text/xml" \
+            and not job.fetched.is_set() else b""
+        if page and job:
+            page = re.sub(rb"^\s*<\?xml[^>]*\?>\s*", b"", page)
             return 200, (b'<?xml version="1.0" encoding="utf-8"?>\n<PrintRequestInfo Version="2.00"><ePOSPrint><Parameter>'
                          b"<devid>local_printer</devid><timeout>60000</timeout><printjobid>" + job.token.encode()
                          + b"</printjobid></Parameter><PrintData>" + page + b"</PrintData></ePOSPrint></PrintRequestInfo>"), \
@@ -135,8 +157,8 @@ def answer(method: str, name: str, query: Dict[str, str], kind: str, body: bytes
     if method == "GET" and job and job.kind != "text/xml":
         if query.get("type") not in (None, job.kind):
             return 415, b"", "text/plain"
-        job.fetched.set()
-        return 200, job.data, job.kind
+        data = job.fetch()
+        return (200, data, job.kind) if data else (404, b"", "text/plain")
     if method == "DELETE" and job:
         code = query.get("code", "200")
         if not code.startswith("2"):

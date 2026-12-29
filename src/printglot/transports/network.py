@@ -34,6 +34,7 @@ def push(sock: socket.socket, chunks: Iterable[bytes], ctx: Sending) -> None:
         view = memoryview(piece)
         since = time.monotonic()
         warned = False
+        ctx.begin()
         while view:
             ctx.check()
             r, w, _ = select.select([sock], [sock], [], 1.0)
@@ -229,6 +230,7 @@ class SMB(Transport):
             with f:
                 for p in pieces(chunks):
                     ctx.check()
+                    ctx.begin()
                     f.write(p)
                     ctx.sent += len(p)
             return
@@ -241,6 +243,7 @@ class SMB(Transport):
         try:
             for c in pieces(chunks):
                 ctx.check()
+                ctx.begin()
                 p.stdin.write(c)
                 ctx.sent += len(c)
             p.stdin.close()

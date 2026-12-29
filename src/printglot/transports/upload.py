@@ -45,7 +45,9 @@ class _Reader:
                 break
             self.buf += c
         out, self.buf = self.buf[:n], self.buf[n:]
-        self.ctx.sent += len(out)
+        if out:
+            self.ctx.begin()
+            self.ctx.sent += len(out)
         return out
 
 
@@ -139,6 +141,8 @@ class Mail(Transport):
                 raise PrintglotError("The mail server offers no encryption, so the password was not sent.")
             if login:
                 box.login(login.get("username", ""), login.get("password", ""))
+            ctx.check()
+            ctx.begin()
             box.send_message(m)
             ctx.sent += len(body)
         except smtplib.SMTPAuthenticationError:
@@ -147,6 +151,9 @@ class Mail(Transport):
         except ssl.SSLError:
             raise PrintglotError("The mail server's certificate could not be checked, so nothing was sent.")
         except (OSError, smtplib.SMTPException) as e:
+            refused = isinstance(e, smtplib.SMTPException) and not isinstance(e, smtplib.SMTPServerDisconnected)
+            if ctx.begun and not refused:                    # it may have arrived all the same
+                raise SendFailed("The connection to the mail server was lost while it took the message.")
             raise Unreachable("The mail server did not take the message (%s)." % clean(type(e).__name__, 40))
         finally:
             try:
@@ -230,6 +237,7 @@ class OBEX(Transport):
                 part, at = data[at:at + room], at + room
                 last = at >= len(data)
                 packet = head + (b"\x49" if last else b"\x48") + struct.pack(">H", 3 + len(part)) + part
+                ctx.begin()
                 s.sendall((b"\x82" if last else b"\x02") + struct.pack(">H", 3 + len(packet)) + packet)
                 answer = self._reply(s)[0]
                 if answer != (0xA0 if last else 0x90):
