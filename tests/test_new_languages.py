@@ -376,41 +376,46 @@ def test_labels_on_their_side(tmp_path, evidence):
 # ---------------------------------------------------------------- old Apple printers, checked against Ghostscript's drivers
 
 PS = b"""%!
-<</PageSize [576 792]>> setpagedevice
 /Times-Roman findfont 40 scalefont setfont 36 700 moveto (ImageWriter 8510) show
 36 600 200 60 rectfill 300 400 3 200 rectfill 40 380 moveto 500 200 lineto 5 setlinewidth stroke showpage
 """
 
 
-@pytest.mark.skipif(not truth.GS, reason="gs is not installed")
+def drawing(a):
+    """Where the first dot is, and the dots from the first to the last, down and across."""
+    rows, cols = np.flatnonzero(a.any(axis=1)), np.flatnonzero(a.any(axis=0))
+    return (rows[0], cols[0]), a[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+
+
 @pytest.mark.parametrize("device,mode,dpi,pins", [("iwlo", "fast", (160, 72), 8), ("iwhi", "dense", (160, 144), 8), ("iwlq", "lq", (320, 216), 24),
                                                   ("m8510", "citoh", (160, 72), 8)])
 def test_imagewriter(sample, evidence, tmp_path, device, mode, dpi, pins):
-    src = tmp_path / "t.ps"
-    src.write_bytes(PS)
-
-    twice = mode == "citoh"                              # its driver knows only the dense form, in two passes
-    fine = (160, 144) if twice else dpi
-
-    def gs(dev, out):
-        subprocess.run([truth.GS, "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-dGraphicsAlphaBits=1", "-sDEVICE=" + dev, "-r%dx%d" % fine,
-                        "-sOutputFile=" + str(tmp_path / out), str(src)], check=True, timeout=60)
-        return (tmp_path / out).read_bytes()
-    theirs = M.imagewriter(gs(device, "job"), fine, pins, 8 * dpi[0], twice)
-    gs("pbmraw", "page.pbm")
-    want = np.asarray(Image.open(tmp_path / "page.pbm").convert("L"))[:, :8 * dpi[0]] == 0
-    first = lambda a: int(np.flatnonzero(a.any(axis=1))[0])
-    down = first(theirs[0]) - first(want)                # each driver has its own idea of where the paper starts
-    assert abs(down) <= fine[1] // 2 and want.sum() > 1000
-    a, b = theirs[0][first(theirs[0]):, :want.shape[1]], want[first(want):]
-    h = min(len(a), len(b))
-    assert (a[:h] == b[:h]).all() and not a[h:].any()
     p = make("imagewriter", media="custom_8x11_8x11in", options={"mode": mode})
     pages, data = run(sample, p)
     got = M.imagewriter(data, dpi, pins, 8 * dpi[0])
     assert len(got) == 2
     for g, page in zip(got, pages):
         same(g, page)
+    if not truth.GS:
+        return
+    src = tmp_path / "t.ps"
+    src.write_bytes(PS)
+    twice = mode == "citoh"                              # its driver knows only the dense form, in two passes
+    fine = (160, 144) if twice else dpi
+
+    def gs(dev, out):
+        # With fixed media there is only paper source 0.  Since version 10.06 the driver for the LQ takes 0, 1 and 2, and nothing else.
+        subprocess.run([truth.GS, "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-dGraphicsAlphaBits=1", "-dFIXEDMEDIA", "-dDEVICEWIDTHPOINTS=576",
+                        "-dDEVICEHEIGHTPOINTS=792", "-sDEVICE=" + dev, "-r%dx%d" % fine, "-sOutputFile=" + str(tmp_path / out), str(src)],
+                       check=True, timeout=60)
+        return (tmp_path / out).read_bytes()
+    theirs = M.imagewriter(gs(device, "job"), fine, pins, 8 * dpi[0], twice, home=True)
+    gs("pbmraw", "page.pbm")
+    want = np.asarray(Image.open(tmp_path / "page.pbm").convert("L")) == 0
+    (at, dots), (start, wanted) = drawing(theirs[0]), drawing(want)
+    assert len(theirs) == 1 and want.sum() > 1000 and dots.shape == wanted.shape and (dots == wanted).all()
+    for i in (0, 1):                                    # each driver has its own idea of where the paper starts
+        assert abs(at[i] - start[i]) <= fine[1 - i] // 2
     evidence("imagewriter", "our decoder, which reads Ghostscript's own %s driver without a wrong dot" % device,
              "%s: 2 pages, 0 differing dots" % mode, second_driver=True)
 

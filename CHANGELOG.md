@@ -39,6 +39,17 @@ also comes as a download that needs no Python. Still checked against software on
 - A file from the watched folder that took more than an hour was filed as failed, while it was still waiting to print.
 - What was left of a refused upload was taken for the sender's next request.
 - A printer that saves to a folder told other devices which folder.
+- On a Mac whose network could not look up the Mac's own name, the control page and every print job waited, for up to a minute and a
+  half each. Printglot asks the system for its addresses now, and no longer the network.
+- On Linux and a Mac with a VPN, the control page could show the VPN's address, which a phone at home cannot reach.
+- The command for adding a printer to Windows had an `ipp://` address, which `Add-Printer` refuses. It is `http://` now.
+- The borrowed-driver route could choose a driver whose programs are not installed, though another one would have worked. When a
+  borrowed driver fails, the message now says why.
+- Since macOS 15, a Mac asks before a program may use the local network. The installer, `printglot doctor` and the message about a
+  printer that does not answer now say so.
+- 39 of Brother's small lasers were said to take PCL 6, though they name only Brother's own format. Printglot now borrows brlaser
+  for them, or sends PCL 5 where people report that it prints.
+- With Python 3.13 on Windows, a folder without a drive letter, such as `file:///prints/`, was refused.
 - On Windows, a job that Netatalk, OpenCBM or another helper refused ended in a fault inside instead of the reason they gave.
 - With Git for Windows, a copy of the source had other line ends, which spoiled the recorded printer data in the tests.
 

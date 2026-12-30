@@ -23,6 +23,7 @@ DIST = os.path.join(ROOT, "dist")
 sys.path.insert(0, os.path.join(ROOT, "src"))
 LEGAL = re.compile(r"(?i)^(licen[cs]es?|copying|notice|copyright|authors)\b")
 LIBUSB = "https://github.com/libusb/libusb/releases/download/v%s/libusb-%s.tar.bz2"
+OLDEST_MAC = (14, 0)                                         # as README.md says
 
 
 def packages(name, found):
@@ -83,6 +84,14 @@ def licenses(into, libraries):
         urllib.request.urlretrieve(LIBUSB % (version, version), os.path.join(into, "libusb-package", "libusb-%s.tar.bz2" % version))
 
 
+def macos_needed(folder):
+    """The oldest macOS that every library in there runs on."""
+    files = [os.path.join(at, name) for at, _, names in os.walk(folder) for name in names]
+    said = subprocess.run(["otool", "-l", *files], capture_output=True, text=True, errors="replace").stdout
+    found = re.findall(r"(?:minos|LC_VERSION_MIN_MACOSX\n\s*cmdsize \d+\n\s*version) (\d+)\.(\d+)", said)
+    return max(tuple(map(int, version)) for version in found)
+
+
 def main():
     from printglot import __version__
     system = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
@@ -93,6 +102,11 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN", "--workpath", work,
                     "--distpath", folder, os.path.join(HERE, "standalone.spec")], check=True)
+    if system == "macos":
+        needed = macos_needed(folder)
+        print("This runs on macOS %d.%d or later." % needed)
+        if needed > OLDEST_MAC:
+            raise SystemExit("README.md promises macOS %d.%d." % OLDEST_MAC)
     os.makedirs(os.path.join(folder, "scripts"))
     for f in ("LICENSE", "NOTICE", "README.md", "CHANGELOG.md") + (("install.cmd",) if system == "windows" else ()):
         shutil.copy(os.path.join(ROOT, f), folder)

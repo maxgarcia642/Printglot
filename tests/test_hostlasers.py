@@ -5,11 +5,13 @@ same dots (hostlaser_reference.py).  Whole pages are read back with separate rea
 (hostlaser_readers.py).  And where foo2zjs is installed, its own decoders read them too.
 """
 import base64
+import functools
 import glob
 import json
 import os
 import shutil
 import subprocess
+import tempfile
 
 import numpy as np
 import pytest
@@ -180,12 +182,30 @@ def bitmap(path):
     return np.unpackbits(np.frombuffer(dots, np.uint8, len(dots) // row * row).reshape(-1, row), axis=1)[:, :wide].astype(bool)
 
 
+def decoded(program, data, folder):
+    done = subprocess.run([program, "-d", "p"], input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=folder, timeout=300)
+    return done, [bitmap(f) for f in sorted(glob.glob(os.path.join(str(folder), "p*.pbm")))]
+
+
+@functools.lru_cache(maxsize=None)
+def reads_its_own(program, lang):
+    """Ubuntu's decoders come with another version of the JBIG code than they were written for, and some fall over with it."""
+    name = next(n for n, case in F.CASES.items() if case[0] == lang and case[2])
+    if not shutil.which(F.CASES[name][3]):
+        return True                                     # there is nothing to try it with
+    with tempfile.TemporaryDirectory() as folder:
+        done, found = decoded(program, F.reference(None, name, F.ONE, 1, 904, 704, 1), folder)
+    return done.returncode == 0 and len(found) == 4
+
+
 @pytest.mark.parametrize("case", WHOLE, ids=lambda c: " ".join([c[0], *c[1].values(), "color" * c[2]]).strip())
 def test_foo2zjs_reads_it(case, evidence, tmp_path):
     lang, options, color, _, program = case
     if not shutil.which(program):
         pytest.skip("%s is not installed" % program)
     falls_over = program == "opldecode"                 # after the first pictures, on the padding, and on foo2lava's own output too
+    if lang != "xqx" and not falls_over and not reads_its_own(program, lang):
+        pytest.skip("this %s cannot read the pages of foo2zjs either" % program)
     color = color and not falls_over
     printer, m = make(lang, color, **options), lookup("letter")
     a = poster(5100, 6600, color)
@@ -193,9 +213,8 @@ def test_foo2zjs_reads_it(case, evidence, tmp_path):
     if enc.across(printer, m):
         a = np.rot90(a, -1)
     data = encode(printer, [as_page(poster(5100, 6600, color), color=color)], title="t", user="u")
-    done = subprocess.run([program, "-d", "p"], input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=tmp_path, timeout=300)
+    done, found = decoded(program, data, tmp_path)
     assert done.returncode == 0 or falls_over, done.stderr[-300:]
-    found = [bitmap(f) for f in sorted(glob.glob(str(tmp_path / "p*.pbm")))]
     want = expected(a, enc.cut(printer, m), found[0].shape[1], color)
     assert len(found) == len(want)
     for ink, dots in want.items():

@@ -33,12 +33,26 @@ fetch https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs
 echo "46167f9fa0e61c8f666cae58e1ff815c1f8a32da59ac7e562e27f6545a3e6d093f233f84731b029bfcbac942067dc1ae822436c4beebf4fc274d4de649e2e2b1  $bench/ghostpcl-10.0.0-linux-x86_64.tgz" | sha512sum -c -
 tar -xzf "$bench/ghostpcl-10.0.0-linux-x86_64.tgz" -C "$bench"
 
-# The self-certification tests of the Printer Working Group, with its sample pages
+# The self-certification tests of the Printer Working Group, with its sample pages.  They ask for some of the samples by an
+# older name.  And ipptool stops at the first file that is not there, even where it would skip the test: the samples for
+# resolutions that no printer here has are empty files, with which a test fails if it is not skipped.
 mkdir -p "$bench/pwg"
 cp /usr/share/cups/ipptool/* "$bench/pwg/"
-for dpi in 300 600; do
-  fetch "https://ftp.pwg.org/pub/pwg/ipp/examples/pwg-raster-samples-${dpi}dpi.zip"
-  unzip -qo "$bench/pwg-raster-samples-${dpi}dpi.zip" -d "$bench/pwg"
+for dpi in 150 300 600; do
+  fetch "https://ftp.pwg.org/pub/pwg/ipp/examples/pwg-raster-samples-${dpi}dpi-20180607.zip"
+  unzip -qo "$bench/pwg-raster-samples-${dpi}dpi-20180607.zip" -d "$bench/pwg"
+done
+cp "$bench"/pwg/pwg-raster-samples-300dpi/originals/* "$bench/pwg/"
+grep -oh 'pwg-raster-samples-[^ "]*\.pwg' "$bench/pwg/ipp-everywhere.test" | sort -u | while read -r name; do
+  mkdir -p "$bench/pwg/$(dirname "$name")"
+  [ -e "$bench/pwg/$name" ] || cp "$bench/pwg/$(echo "$name" | sed s/.jpg-4x6/-4x6/)" "$bench/pwg/$name" 2> /dev/null || : > "$bench/pwg/$name"
+done
+
+# The decoders of foo2zjs with the JBIG code that they were written for.  Ubuntu's own use another version of it: some of
+# them crash, and one loses a color, on foo2zjs's own pages as well.
+checkout foo2zjs mikerr/foo2zjs 2bcd0fc914974c328dbf30d5714c3fd579c6d74d
+for name in zjs xqx qpdl hbpl lava opl hiperc oak slx; do
+  (cd "$bench/foo2zjs" && sudo cc -O2 -w -o "/usr/local/bin/${name}decode" "${name}decode.c" jbig.c jbig_ar.c)
 done
 
 checkout foomatic-db OpenPrinting/foomatic-db a097433135d5b2dfc01d1bc0088b9ad108f7ba93

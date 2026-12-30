@@ -482,10 +482,11 @@ class LetraTagPrinter:
 
 # ---------------------------------------------------------------- old Apple printers, Graphtec, ePOS
 
-def imagewriter(data, dpi, pins, width, twice=False):
+def imagewriter(data, dpi, pins, width, twice=False, home=False):
     """ImageWriter and C.Itoh 8510 jobs as pages of dots (pin 1 is the lowest bit).  Lines are 1/6 inch until told otherwise.
 
     twice: a second pass over the same line stands for the rows in between, as Ghostscript does it for the 8510.
+    home: a line feed also takes the print head back to the left, on which Ghostscript relies since version 10.06.
     """
     unit = dpi[1] / 144.0                                # rows for each 1/144 inch of paper feed
     pages, page, y, x, pitch, i, passes = [], {}, 0.0, 0, 24, 0, 0
@@ -514,6 +515,7 @@ def imagewriter(data, dpi, pins, width, twice=False):
             x, i, passes = 0, i + 1, passes + 1
         elif b == 0x0A:
             y, i, passes = y + pitch, i + 1, 0
+            x = 0 if home else x
         elif b == 0x0C:
             flush()
             i += 1
@@ -535,12 +537,12 @@ def imagewriter(data, dpi, pins, width, twice=False):
                 n = int(data[i + 2:i + 5]) * 8
                 put([data[k:k + 1] for k in range(i + 5, i + 5 + n)])
                 i += 5 + n
-            elif c in b"ac":
-                i += 3
-            elif c == b"m":
+            elif c in b"AB":                             # 6 or 8 lines to the inch
+                pitch, i = 24 if c == b"A" else 18, i + 2
+            elif c in b"acm@":                           # with one more character: @ and the tray
                 i += 3
             else:
-                assert c in b"<>PqEBrfcN", c
+                assert c in b"<>PqErfN", c
                 i += 2
     if page:
         flush()

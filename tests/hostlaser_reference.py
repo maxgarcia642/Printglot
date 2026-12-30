@@ -127,6 +127,8 @@ def clean(data):
     """Without the date and the name of the computer."""
     for pattern, instead in ((rb"JobAttr4=\d+", b"JobAttr4="), (rb"SERVICEDATE=\d+", b"SERVICEDATE="),
                              (rb"(TIMESTAMP=|ReceptionTime=00:00:00 )\"?[\d/]+", rb"\1"), (rb"@PJL JOB OSINFO=\"[^\"]*\"", b"@PJL JOB OSINFO"),
+                             # Built for Windows, their programs leave these two lines out, and so does Printglot.
+                             (rb"@PJL JOBATTR=\"HOST:[^\"]*\"\r\n|@PJL SET OKIAUXJOBINFO DATA=\"ComputerName=[^\"]*\"\r\n", b""),
                              (rb"(OAKT\x40\0\0\0\x0c\0\0\0).{52}", rb"\1")):
         data = re.sub(pattern, instead, data, flags=re.S)
     return data
