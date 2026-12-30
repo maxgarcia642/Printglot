@@ -318,6 +318,7 @@ def capabilities(g: c.Group) -> Dict[str, Any]:
         "media": _words(g.all("media-supported")),
         "media_default": default[:255] if isinstance(default, str) else None,
         "media_ready": _words(g.all("media-ready"), 20),
+        "kinds": _words(g.all("printer-kind"), 10),
         "copies": max(1, min(9999, _whole(copies, 1))),
         "pclm_strip": strip if isinstance(strip, int) and not isinstance(strip, bool) and 1 <= strip <= 4096 else None,
         "ipp_versions": _words(g.all("ipp-versions-supported"), 10),

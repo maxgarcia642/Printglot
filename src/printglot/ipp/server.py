@@ -49,6 +49,7 @@ KNOWN_JOB_ATTRS = frozenset(JOB_ATTRS) | {"job-priority", "job-sheets", "job-hol
 COLOR_MODES = ("auto", "color", "monochrome")
 SCALINGS = ("auto", "auto-fit", "fill", "fit", "none")
 MEDIA_TYPES = ("stationery", "stationery-lightweight", "photographic", "photographic-glossy", "labels", "envelope")
+KINDS = ("document", "envelope", "label", "large-format", "photo", "postcard", "receipt")
 
 
 def default_paper() -> str:
@@ -197,6 +198,19 @@ class Offer:
     @property
     def kind(self) -> str:
         return {"Label": "label", "Receipt": "receipt", "Plotter": "large-format"}.get(self.lang.group, "document")
+
+    @property
+    def kinds(self) -> List[str]:
+        """What the printer is good for.  An app that prints photos may leave out those that do not say "photo"."""
+        told = [k for k in (self.printer.caps or {}).get("kinds", []) if k in KINDS]
+        if told or self.kind in ("label", "receipt"):
+            return told or [self.kind]
+        out = ["document"]
+        if self.kind != "document":
+            out.append(self.kind)
+        elif any(m.title.startswith("Envelope") for m in self.media):
+            out.append("envelope")
+        return out + (["photo"] if self.color else [])
 
 
 # ---------------------------------------------------------------- the service
@@ -717,7 +731,7 @@ class IppService:
             c.name_("printer-dns-sd-name", p.name), c.keyword("printer-get-attributes-supported", "document-format"),
             c.unknown("printer-geo-location"), c.uri("printer-icons", *[self._web("/icon-%d.png" % s) for s in (48, 128, 512)]),
             c.text("printer-info", p.name), c.boolean("printer-is-accepting-jobs", p.accepting),
-            c.keyword("printer-kind", o.kind), c.text("printer-location", p.location),
+            c.keyword("printer-kind", *o.kinds), c.text("printer-location", p.location),
             c.text("printer-make-and-model", make), c.uri("printer-more-info", self._web("/#" + p.id)),
             c.name_("printer-name", p.id), c.text("printer-organization", ""), c.text("printer-organizational-unit", ""),
             c.resolution("printer-resolution-default", o.dpis[0]), c.resolution("printer-resolution-supported", *o.dpis),
@@ -755,7 +769,7 @@ class IppService:
              "priority": "25", "product": "(%s)" % (p.make_model or o.lang.title)[:100].replace("(", "").replace(")", ""),
              "pdl": ",".join(f for f in o.formats if f != TEXT)[:240], "UUID": p.uuid,
              "Color": "T" if o.color else "F", "Duplex": "T" if o.duplex else "F", "URF": ",".join(o.urf),
-             "kind": o.kind, "PaperMax": "<legal-A4" if biggest < 20900 else "legal-A4" if biggest < 22000 else "tabloid-A3"
+             "kind": ",".join(o.kinds), "PaperMax": "<legal-A4" if biggest < 20900 else "legal-A4" if biggest < 22000 else "tabloid-A3"
              if biggest < 30000 else ">isoC-A2", "Scan": "F", "Fax": "F"}
         if self.settings.get("announce_mopria"):
             t["mopria-certified"] = "1.3"

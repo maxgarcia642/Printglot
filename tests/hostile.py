@@ -532,7 +532,7 @@ def t_capabilities(rnd):
              "document-format-supported", "pwg-raster-document-type-supported", "pwg-raster-document-resolution-supported",
              "pwg-raster-document-sheet-back", "printer-resolution-supported", "color-supported", "print-color-mode-supported",
              "print-quality-supported", "sides-supported", "media-default", "media-ready", "pclm-strip-height-preferred", "ipp-versions-supported",
-             "ipp-features-supported", "printer-location", "printer-uuid"]
+             "ipp-features-supported", "printer-kind", "printer-location", "printer-uuid"]
     for _ in range(N * 3):
         g = c.Group(c.PRINTER)
         for n in names:

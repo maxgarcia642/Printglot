@@ -31,6 +31,8 @@ also comes as a download that needs no Python. Still checked against software on
   Python from python.org did not find Homebrew's copy at all.
 - Of the 6,023 models in the OpenPrinting database, 5,582 now take a language Printglot writes. It was 5,494.
 - The log says what a phone or computer asked for, such as `Print-Job`, and why it was refused.
+- Printers say what they are good for: documents, envelopes, photos, labels. All but label and receipt printers and plotters said
+  "documents" only, and an app for photos may leave such a printer out.
 
 ### Fixed
 

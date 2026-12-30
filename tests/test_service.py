@@ -610,6 +610,18 @@ def system_search(name):
     return (None if r.returncode > 1 else who), r.stdout.decode("utf-8", "replace")      # 1 is "nothing found", and more that it cannot search
 
 
+def test_apps_learn_what_a_printer_is_good_for(app, tmp_path):
+    """An app may leave out printers that do not say "photo", so Printglot must not just say "document"."""
+    for language, more, want in (("pcl3gui2", {}, ["document", "envelope", "photo"]), ("pcl3gui2", {"color": False}, ["document", "envelope"]),
+                                 ("zpl", {}, ["label"]), ("escpos", {}, ["receipt"]), ("hpgl", {}, ["document", "large-format"]),
+                                 ("instax", {}, ["document", "photo"])):
+        p, _ = folder_printer(app, tmp_path, language, "%s %d" % (language, len(app.store.all())), **more)
+        said = ipp(app, p.id, 0x0B).group(c.PRINTER)
+        assert capabilities(said)["kinds"] == want and app.service.txt_record(p)["kind"] == ",".join(want), language
+    p.caps = {"kinds": ["disc", 5, "label", "photo"]}               # what a printer says about itself counts more
+    assert app.service.txt_record(p)["kind"] == "label,photo"
+
+
 def test_bonjour_announcement(tmp_path, evidence):
     a = App(str(tmp_path / "home"), 0, share=True, bind="127.0.0.1")
     name = "Test %d" % os.getpid()
