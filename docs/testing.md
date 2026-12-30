@@ -89,7 +89,7 @@ Mac it uses `sudo` to add the queue.
 Phones have no such queue, so there the same document takes another way. The service has to run with `--share`:
 
 - `--ios`, on a Mac with Xcode: a small app in Apple's iPhone simulator prints it with the AirPrint that is part of iOS. It prints on
-  one side, because Apple allows no more to an app that does not ask the person. The first start of a simulator takes minutes.
+  one side, because iOS 26 gives an app that prints without asking no more. The first start of a simulator takes minutes.
 - `--android`, with an Android emulator running: it is shared with the print service that is part of Android, whose buttons the program
   presses. An emulator knows its computer as 10.0.2.2, so allow that name first: `printglot setting allowed_hosts 10.0.2.2`.
 

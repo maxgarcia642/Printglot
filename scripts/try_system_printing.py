@@ -369,7 +369,7 @@ def main(phone=None):
         pages = [n for f in files for n in look(str(f))]
         two_sided = [struct.unpack_from(">I", f.read_bytes(), 4 + 272)[0] == 1 for f in files]
         print("%d files with the pages %s, two-sided: %s" % (len(files), pages, two_sided))
-        both = phone is not from_ios                         # Apple's print(to:) takes one side only, and says so
+        both = phone is not from_ios                         # an app that prints without asking gets one side from iOS 26
         if pages != ([1, 2] if phone else [1, 2, 1, 2]) or any(t != both for t in two_sided):
             raise SystemExit("That is not what was printed.")
         print("Right: %s of two pages, on %s, in color and the right way up." % (

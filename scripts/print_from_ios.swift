@@ -28,6 +28,7 @@ struct PrintCheck: App {
     let info = UIPrintInfo.printInfo()
     info.jobName = "From iOS"
     info.outputType = .general
+    info.duplex = .none                                      // iOS 18 would print on both sides here, iOS 26 never does
     let job = UIPrintInteractionController.shared
     job.delegate = steps
     job.printInfo = info

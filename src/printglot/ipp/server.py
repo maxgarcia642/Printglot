@@ -699,7 +699,7 @@ class IppService:
             c.keyword("multiple-document-handling-default", "separate-documents-collated-copies"),
             c.keyword("multiple-document-handling-supported", "separate-documents-collated-copies",
                       "separate-documents-uncollated-copies"),
-            c.boolean("multiple-document-jobs-supported", False), c.integer("multiple-operation-time-out", self.spooler.FORGOTTEN),
+            c.boolean("multiple-document-jobs-supported", False), c.integer("multiple-operation-time-out", Spooler.FORGOTTEN),
             c.keyword("multiple-operation-time-out-action", "abort-job"), c.language("natural-language-configured", "en"),
             c.enum("operations-supported", *OPERATIONS),
             c.enum("orientation-requested-default", 3), c.enum("orientation-requested-supported", 3, 4, 5, 6),
