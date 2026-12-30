@@ -1,15 +1,7 @@
 {
  "bonjour": [
   {
-   "checked_with": "Avahi, asked by CUPS's ippfind",
-   "independent_software": true,
-   "result": "found, with the AirPrint details",
-   "second_driver": false,
-   "test": "tests/test_service.py::test_bonjour_announcement",
-   "version": "0.5.0"
-  },
-  {
-   "checked_with": "macOS's own Bonjour, asked by CUPS's ippfind",
+   "checked_with": "Windows' own search for devices",
    "independent_software": true,
    "result": "found, with the AirPrint details",
    "second_driver": false,
@@ -25,7 +17,15 @@
    "version": "0.5.0"
   },
   {
-   "checked_with": "Windows' own search for devices",
+   "checked_with": "macOS's own Bonjour, asked by CUPS's ippfind",
+   "independent_software": true,
+   "result": "found, with the AirPrint details",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_bonjour_announcement",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Avahi, asked by CUPS's ippfind",
    "independent_software": true,
    "result": "found, with the AirPrint details",
    "second_driver": false,
@@ -205,6 +205,14 @@
  ],
  "connection:ipp": [
   {
+   "checked_with": "a stand-in for a printer that runs out of paper in the middle of a job",
+   "independent_software": false,
+   "result": "the user was told why, and the job arrived whole",
+   "second_driver": false,
+   "test": "tests/test_patience.py::test_an_ipp_printer_out_of_paper[False]",
+   "version": "0.5.0"
+  },
+  {
    "checked_with": "CUPS ippeveprinter, accepting only image/urf,image/jpeg",
    "independent_software": true,
    "result": "job accepted, page matches",
@@ -239,6 +247,14 @@
  ],
  "connection:ipps": [
   {
+   "checked_with": "a stand-in for a printer that runs out of paper in the middle of a job",
+   "independent_software": false,
+   "result": "the user was told why, and the job arrived whole",
+   "second_driver": false,
+   "test": "tests/test_patience.py::test_an_ipp_printer_out_of_paper[True]",
+   "version": "0.5.0"
+  },
+  {
    "checked_with": "CUPS ippeveprinter over TLS",
    "independent_software": true,
    "result": "job accepted; refused after the certificate changed",
@@ -249,19 +265,19 @@
  ],
  "connection:lpd": [
   {
-   "checked_with": "CUPS's LPD server (cups-lpd)",
-   "independent_software": true,
-   "result": "printer data arrived unchanged",
-   "second_driver": false,
-   "test": "tests/test_bench.py::test_our_lpd_against_cups",
-   "version": "0.5.0"
-  },
-  {
    "checked_with": "this program's own LPD server",
    "independent_software": false,
    "result": "job, title and document arrived",
    "second_driver": false,
    "test": "tests/test_service.py::test_lpd_both_ways",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's LPD server (cups-lpd)",
+   "independent_software": true,
+   "result": "printer data arrived unchanged",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_our_lpd_against_cups",
    "version": "0.5.0"
   }
  ],
@@ -1073,7 +1089,7 @@
  ],
  "ghostscript": [
   {
-   "checked_with": "GhostPCL 10.0.0",
+   "checked_with": "Ghostscript",
    "independent_software": true,
    "result": "its ljet4 driver prints the page through us",
    "second_driver": false,
@@ -1081,7 +1097,7 @@
    "version": "0.5.0"
   },
   {
-   "checked_with": "Ghostscript",
+   "checked_with": "GhostPCL 10.0.0",
    "independent_software": true,
    "result": "its ljet4 driver prints the page through us",
    "second_driver": false,
@@ -1441,22 +1457,6 @@
    "version": "0.5.0"
   },
   {
-   "checked_with": "PWG IPP Everywhere suite (pcl5 printer)",
-   "independent_software": true,
-   "result": "0 failed; 36 raster print jobs accepted and printed",
-   "second_driver": false,
-   "test": "tests/test_service.py::test_official_everywhere_suite[pcl5]",
-   "version": "0.5.0"
-  },
-  {
-   "checked_with": "PWG IPP Everywhere suite (pcl3gui2 printer)",
-   "independent_software": true,
-   "result": "0 failed; 51 raster print jobs accepted and printed",
-   "second_driver": false,
-   "test": "tests/test_service.py::test_official_everywhere_suite[pcl3gui2]",
-   "version": "0.5.0"
-  },
-  {
    "checked_with": "CUPS ipptool, ipp-1.1.test",
    "independent_software": true,
    "result": "40 tests passed, 0 failed",
@@ -1470,6 +1470,22 @@
    "result": "41 tests passed, 0 failed",
    "second_driver": false,
    "test": "tests/test_service.py::test_official_ipp_suite[ipp-2.0.test]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "PWG IPP Everywhere suite (pcl5 printer)",
+   "independent_software": true,
+   "result": "0 failed; 36 raster print jobs accepted and printed",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_official_everywhere_suite[pcl5]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "PWG IPP Everywhere suite (pcl3gui2 printer)",
+   "independent_software": true,
+   "result": "0 failed; 51 raster print jobs accepted and printed",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_official_everywhere_suite[pcl3gui2]",
    "version": "0.5.0"
   }
  ],
@@ -3003,9 +3019,17 @@
  ],
  "tests:linux": [
   {
+   "checked_with": "Ubuntu 26.04.1 LTS, Python 3.13.18",
+   "independent_software": false,
+   "result": "909 passed, 203 skipped for want of a tool or a system",
+   "second_driver": false,
+   "test": "tests",
+   "version": "0.5.0"
+  },
+  {
    "checked_with": "Ubuntu 24.04.5 LTS, Python 3.13.18",
    "independent_software": false,
-   "result": "1074 passed, 8 skipped for want of a tool or a system",
+   "result": "1102 passed, 10 skipped for want of a tool or a system",
    "second_driver": false,
    "test": "tests",
    "version": "0.5.0"
@@ -3013,15 +3037,7 @@
   {
    "checked_with": "Ubuntu 24.04.5 LTS, Python 3.9.25",
    "independent_software": false,
-   "result": "881 passed, 201 skipped for want of a tool or a system",
-   "second_driver": false,
-   "test": "tests",
-   "version": "0.5.0"
-  },
-  {
-   "checked_with": "Ubuntu 26.04.1 LTS, Python 3.13.18",
-   "independent_software": false,
-   "result": "881 passed, 201 skipped for want of a tool or a system",
+   "result": "909 passed, 203 skipped for want of a tool or a system",
    "second_driver": false,
    "test": "tests",
    "version": "0.5.0"
@@ -3029,17 +3045,17 @@
  ],
  "tests:macos": [
   {
-   "checked_with": "macOS-26.7.3, Python 3.13.17",
+   "checked_with": "macOS-26.7.3, Python 3.9.13",
    "independent_software": false,
-   "result": "865 passed, 217 skipped for want of a tool or a system",
+   "result": "893 passed, 219 skipped for want of a tool or a system",
    "second_driver": false,
    "test": "tests",
    "version": "0.5.0"
   },
   {
-   "checked_with": "macOS-26.7.3, Python 3.9.13",
+   "checked_with": "macOS-26.7.3, Python 3.13.17",
    "independent_software": false,
-   "result": "865 passed, 217 skipped for want of a tool or a system",
+   "result": "893 passed, 219 skipped for want of a tool or a system",
    "second_driver": false,
    "test": "tests",
    "version": "0.5.0"
@@ -3047,17 +3063,17 @@
  ],
  "tests:windows": [
   {
-   "checked_with": "Windows Server 2025, Python 3.13.17",
+   "checked_with": "Windows Server 2025, Python 3.9.13",
    "independent_software": false,
-   "result": "859 passed, 223 skipped for want of a tool or a system",
+   "result": "885 passed, 227 skipped for want of a tool or a system",
    "second_driver": false,
    "test": "tests",
    "version": "0.5.0"
   },
   {
-   "checked_with": "Windows Server 2025, Python 3.9.13",
+   "checked_with": "Windows Server 2025, Python 3.13.17",
    "independent_software": false,
-   "result": "859 passed, 223 skipped for want of a tool or a system",
+   "result": "885 passed, 227 skipped for want of a tool or a system",
    "second_driver": false,
    "test": "tests",
    "version": "0.5.0"
@@ -3065,7 +3081,7 @@
   {
    "checked_with": "Windows 11, Python 3.12.10",
    "independent_software": false,
-   "result": "889 passed, 193 skipped for want of a tool or a system",
+   "result": "915 passed, 197 skipped for want of a tool or a system",
    "second_driver": false,
    "test": "tests",
    "version": "0.5.0"

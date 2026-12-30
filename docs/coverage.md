@@ -131,7 +131,7 @@ Of 59 languages, 26 were checked by other software, 19 by a decoder proven on wh
 
 | ID | Language | Printers | Checked by |
 | --- | --- | --- | --- |
-| `ghostscript` | A driver inside Ghostscript | Older Canon, Epson, HP, Lexmark, NEC, Oki, Ricoh, Samsung and Tektronix printers; on Linux and macOS, some also on Windows | Other software. GhostPCL 10.0.0: its ljet4 driver prints the page through us; Ghostscript: its ljet4 driver prints the page through us. |
+| `ghostscript` | A driver inside Ghostscript | Older Canon, Epson, HP, Lexmark, NEC, Oki, Ricoh, Samsung and Tektronix printers; on Linux and macOS, some also on Windows | Other software. Ghostscript: its ljet4 driver prints the page through us; GhostPCL 10.0.0: its ljet4 driver prints the page through us. |
 | `ppd` | Existing Linux/macOS driver | Host-based lasers through brlaser, foo2zjs, SpliX, c2esp; inkjets through Gutenprint, HPLIP, ESC/P-R | Other software. Brother HL-2140 series, using brlaser v6: 199 KB of printer data; Brother HL-L2300D series, using brlaser v6: 199 KB of printer data; Samsung ML-2010, 2.0.0: 160 KB of printer data; and 20 more. |
 | `system` | This computer's own driver | Any printer this computer can already print to; use it with a queue:// address | Other software. CUPS with its generic PostScript driver: both pages match the document. |
 
@@ -140,7 +140,7 @@ Of 59 languages, 26 were checked by other software, 19 by a decoder proven on wh
 | Address | Connection | Checked by |
 | --- | --- | --- |
 | `ipp://` | Network, IPP (AirPrint, IPP Everywhere, Mopria) | CUPS ippeveprinter, accepting only image/urf,image/jpeg: job accepted, page matches; CUPS ippeveprinter, accepting only application/pdf: job accepted, page matches; CUPS ippeveprinter, accepting only image/pwg-raster: job accepted, page matches; CUPS ippeveprinter, accepting only image/jpeg: job accepted, page matches. |
-| `ipps://` | Network, secure IPP | CUPS ippeveprinter over TLS: job accepted; refused after the certificate changed. |
+| `ipps://` | Network, secure IPP | CUPS ippeveprinter over TLS: job accepted; refused after the certificate changed; A stand-in for a printer that runs out of paper in the middle of a job: the user was told why, and the job arrived whole. |
 | `socket://` | Network, raw port 9100 (JetDirect, AppSocket) | A TCP listener: every byte arrived in order. |
 | `usb://` | USB | Not tested: no USB printer was available. |
 | `lpd://` | Network, LPD/LPR (RFC 1179) | CUPS's LPD server (cups-lpd): printer data arrived unchanged; This program's own LPD server: job, title and document arrived. |
@@ -163,16 +163,16 @@ Of 59 languages, 26 were checked by other software, 19 by a decoder proven on wh
 
 | Part | Checked by |
 | --- | --- |
-| The whole test suite on Windows | Windows Server 2025, Python 3.13.17: 859 passed, 223 skipped for want of a tool or a system; Windows Server 2025, Python 3.9.13: 859 passed, 223 skipped for want of a tool or a system; Windows 11, Python 3.12.10: 889 passed, 193 skipped for want of a tool or a system. |
-| The whole test suite on macOS | MacOS-26.7.3, Python 3.13.17: 865 passed, 217 skipped for want of a tool or a system; MacOS-26.7.3, Python 3.9.13: 865 passed, 217 skipped for want of a tool or a system. |
-| The whole test suite on Linux | Ubuntu 24.04.5 LTS, Python 3.13.18: 1074 passed, 8 skipped for want of a tool or a system; Ubuntu 24.04.5 LTS, Python 3.9.25: 881 passed, 201 skipped for want of a tool or a system; Ubuntu 26.04.1 LTS, Python 3.13.18: 881 passed, 201 skipped for want of a tool or a system. |
+| The whole test suite on Windows | Windows Server 2025, Python 3.9.13: 885 passed, 227 skipped for want of a tool or a system; Windows Server 2025, Python 3.13.17: 885 passed, 227 skipped for want of a tool or a system; Windows 11, Python 3.12.10: 915 passed, 197 skipped for want of a tool or a system. |
+| The whole test suite on macOS | MacOS-26.7.3, Python 3.9.13: 893 passed, 219 skipped for want of a tool or a system; MacOS-26.7.3, Python 3.13.17: 893 passed, 219 skipped for want of a tool or a system. |
+| The whole test suite on Linux | Ubuntu 26.04.1 LTS, Python 3.13.18: 909 passed, 203 skipped for want of a tool or a system; Ubuntu 24.04.5 LTS, Python 3.13.18: 1102 passed, 10 skipped for want of a tool or a system; Ubuntu 24.04.5 LTS, Python 3.9.25: 909 passed, 203 skipped for want of a tool or a system. |
 | Raw data through a Windows print queue | Windows itself, through a printer that writes to a file: printer data arrived unchanged through winspool; Windows Python under Wine, not Windows itself: printer data arrived unchanged through winspool (version 0.4.0). |
 | Pages drawn through a Windows driver | Windows itself, through a printer that writes to a file: both pages drawn through GDI match the document; Windows Python under Wine, not Windows itself: both pages drawn through GDI match the document (version 0.4.0). |
 | COM and LPT ports | Windows Python under Wine, not Windows itself: all 256 byte values passed unchanged through COM and LPT (version 0.4.0); Windows Python under Wine, not Windows itself: a conversation over a COM port, one message for each answer (version 0.4.0). |
 | The service tests under Wine | Windows Python under Wine, not Windows itself: 29 passed, 11 skipped (version 0.4.0). |
 | The service without a console window, as the installer starts it | Windows Python under Wine, not Windows itself: started like the installed shortcut, and both pages of a job match (version 0.4.0). |
-| The virtual printer that computers and phones see | CUPS ipptool, ipp-1.1.test: 30 tests passed, 0 failed; CUPS ipptool, ipp-2.0.test: 31 tests passed, 0 failed; PWG IPP Everywhere suite (pcl5 printer): 0 failed; 36 raster print jobs accepted and printed; PWG IPP Everywhere suite (pcl3gui2 printer): 0 failed; 51 raster print jobs accepted and printed; CUPS ipptool, ipp-1.1.test: 40 tests passed, 0 failed; CUPS ipptool, ipp-2.0.test: 41 tests passed, 0 failed. |
+| The virtual printer that computers and phones see | CUPS ipptool, ipp-1.1.test: 30 tests passed, 0 failed; CUPS ipptool, ipp-2.0.test: 31 tests passed, 0 failed; CUPS ipptool, ipp-1.1.test: 40 tests passed, 0 failed; CUPS ipptool, ipp-2.0.test: 41 tests passed, 0 failed; PWG IPP Everywhere suite (pcl5 printer): 0 failed; 36 raster print jobs accepted and printed; PWG IPP Everywhere suite (pcl3gui2 printer): 0 failed; 51 raster print jobs accepted and printed. |
 | Receiving on port 9100 | CUPS's socket backend: document received and printed. |
 | Receiving over LPD | CUPS's lpd backend: document received and printed. |
-| Bonjour announcements | Avahi, asked by CUPS's ippfind: found, with the AirPrint details; MacOS's own Bonjour, asked by CUPS's ippfind: found, with the AirPrint details; Windows' own search for devices: found, with the AirPrint details; This program's own browser: found, with the AirPrint details. |
+| Bonjour announcements | Windows' own search for devices: found, with the AirPrint details; MacOS's own Bonjour, asked by CUPS's ippfind: found, with the AirPrint details; Avahi, asked by CUPS's ippfind: found, with the AirPrint details; This program's own browser: found, with the AirPrint details. |
 | SNMP questions to network printers | Net-snmp's snmpd: answer read correctly. |
