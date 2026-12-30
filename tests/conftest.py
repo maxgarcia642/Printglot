@@ -61,7 +61,12 @@ def pytest_addoption(parser):
 
 
 def this_system():
-    """The name that a Linux gives itself, or something like Windows-11 or macOS-26.7.3."""
+    """The name that a Linux gives itself, or something like Windows 11 or macOS-26.7.3."""
+    if sys.platform == "win32":                              # an older Python calls every newer Windows Windows 10
+        v = sys.getwindowsversion()
+        names = [(22000, "11"), (0, "10")] if v.product_type == 1 else [
+            (26100, "Server 2025"), (20348, "Server 2022"), (17763, "Server 2019"), (0, "Server 2016")]
+        return "Windows " + next(name for build, name in names if v.build >= build)
     try:
         with open("/etc/os-release", encoding="utf-8") as f:
             return dict(line.strip().split("=", 1) for line in f if "=" in line)["PRETTY_NAME"].strip('"')
