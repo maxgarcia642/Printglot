@@ -409,7 +409,8 @@ def t_text(rnd):
         text = "".join(rnd.choice(alphabet) for _ in range(rnd.randrange(0, 400))) * rnd.choice((1, 1, 30))
         try:
             m = lookup(rnd.choice(("letter", "a4", "iso_a6_105x148mm", "na_index-4x6_4x6in")))
-            assert textpdf.build(text, m)[:5] == b"%PDF-"
+            if textpdf.build(text, m)[:5] != b"%PDF-":
+                raise ValueError("this is not a PDF")
         except Exception as e:
             note("textpdf", e, text.encode("utf-8", "replace"))
         name = "".join(rnd.choice("abcxm0123456789_-.,x ") for _ in range(rnd.randrange(0, 40)))
@@ -574,7 +575,8 @@ def t_pickup(rnd):
         try:
             st, out, kind = pickup.answer(rnd.choice(("GET", "POST", "DELETE", "PUT")), rnd.choice(("star", "epson", "nobody", "", "../x")), q,
                                           rnd.choice(("application/json", "application/x-www-form-urlencoded", "", "text/xml; json")), rnd.choice(bodies))
-            assert isinstance(st, int) and isinstance(out, bytes) and isinstance(kind, str)
+            if (type(st), type(out), type(kind)) != (int, bytes, str):
+                raise ValueError("this is not an answer")
         except Exception as e:
             note("pickup", e, repr(q))
     pickup._jobs.clear()

@@ -111,8 +111,8 @@ for _m in _T:
         _ALIASES.setdefault(_m.ps.lower(), _m.name)
 
 _SELF = re.compile(r"^([a-z0-9]+)_([a-z0-9.\-]+)_([0-9.]+)x([0-9.]+)(in|mm)$")
-_LOOSE = re.compile(r"^\s*([0-9.]+)\s*[x*]\s*([0-9.]+)\s*(in|mm|cm|\")?\s*$", re.I)
-_ROLL = re.compile(r"^roll[_\s-]*(?:[a-z0-9.\-]*_)?([0-9.]+)\s*(mm|in)$", re.I)
+_LOOSE = re.compile(r"^([0-9.]+) ?[x*] ?([0-9.]+) ?(in|mm|cm|\")?$")
+_ROLL = re.compile(r"^roll[_ -]*(?:[a-z0-9][a-z0-9.-]*_)?([0-9.]+) ?(mm|in)$")
 MAX_DIM = 600000     # 6 meters; anything larger is a mistake or an attack
 
 
@@ -128,7 +128,7 @@ def lookup(name: str) -> Media:
         raise ValueError("that is not the name of a paper size")
     if name in SIZES:
         return SIZES[name]
-    key = name.strip().lower()
+    key = " ".join(name.lower().split())
     if key in _ALIASES:
         return SIZES[_ALIASES[key]]
     m = _ROLL.match(key)
@@ -151,7 +151,7 @@ def lookup(name: str) -> Media:
 
 def _whole(v) -> int:
     """A length in whole hundredths of a millimeter.  ValueError for anything that is not a sensible number."""
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or abs(v) > 1e9:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not -1e9 <= v <= 1e9:      # nan is not between them either
         raise ValueError("paper size is out of range")
     return int(round(v))
 

@@ -137,7 +137,7 @@ class Socket(Transport):
             data = b"" if "data" not in locals() else data
         finally:
             s.close()
-        m = re.search(rb'INFO ID\s*[\r\n]+"?([^"\r\n]+)', data)
+        m = re.search(rb'INFO ID\s*"?([^"\s][^"\r\n]*)', data)
         if not m:
             return None
         name = clean(m.group(1).decode("latin-1"))

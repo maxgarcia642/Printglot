@@ -9,6 +9,7 @@ import http.client
 import io
 import json
 import os
+import socket
 import struct
 import threading
 import time
@@ -27,7 +28,7 @@ from printglot.media import lookup
 from printglot.page import JobOptions
 from printglot.pipeline import print_file
 from printglot.render import OCTET, sniff
-from printglot.transports import pickup
+from printglot.transports import open_transport, pickup
 
 OURS = {"X-Printglot": "1"}
 OK, BAD_REQUEST, NOT_FOUND, BAD_FORMAT, INTERNAL, TEMPORARY = 0, 0x0400, 0x0406, 0x040A, 0x0500, 0x0505
@@ -408,11 +409,30 @@ def test_zip_containers_are_looked_into_with_care(tmp_path):
                 pass                                 # the one proper way to say no
 
 
+@pytest.mark.parametrize("answer,name", [
+    (b'@PJL INFO ID\r\n"HP LaserJet 4"\r\n\x0c', ("HP", "HP LaserJet 4")), (b'@PJL INFO ID\r\n"LASERJET 4L"\r\n\x0c', ("HP", "LASERJET 4L")),
+    (b"@PJL INFO ID\r\nKyocera FS-1020D\r\n\x0c", ("Kyocera", "Kyocera FS-1020D")), (b'INFO ID \n\n"MFG:Xerox;MDL:Phaser 3250;"\n\x0c', ("Xerox", "Phaser 3250")),
+    (b"@PJL INFO ID\r\n\r\n\x0c", None), (b'@PJL INFO ID\r\n"', None), (b"INFO ID" + b"\r\n" * 2500, None), (b"", None)])
+def test_what_a_printer_says_its_name_is(answer, name):
+    with socket.create_server(("127.0.0.1", 0)) as s:
+        def printer():
+            line = s.accept()[0]
+            with line:
+                line.recv(1024)
+                line.sendall(answer)
+        threading.Thread(target=printer, daemon=True).start()
+        did = open_transport("socket://127.0.0.1:%d" % s.getsockname()[1]).device_id()
+    assert (did and (did["MFG"], did["MDL"])) == name
+
+
 def test_paper_sizes_that_are_no_sizes(tmp_path):
     for name in ("9" * 400 + "x1mm", "1x" + "9" * 400 + "in", "roll_" + "9" * 400 + "mm", "x" * 5000, ["a4"], 5, True):
         with pytest.raises(ValueError):
             lookup(name)
     assert lookup("a4").name == "iso_a4_210x297mm" and lookup("100x150mm").width == 10000
+    for name, width in (("  100  x 150\tmm ", 10000), ("4 X 6 in", 10160), ('4*6"', 10160), ("10x15cm", 10000), ("Roll 80 mm", 8000), ("roll_80mm", 8000),
+                        ("roll80mm", 8000), ("roll_receipt_58mm", 5800), ("roll - 2 in", 5080)):
+        assert lookup(name).width == width, name
     for bad in (dict(dpi=3.5), dict(dpi="300"), dict(dpi=True), dict(dpi=[300, "x"]), dict(media=["a4"]), dict(options=[1]),
                 dict(options={"a": float("nan")}), dict(id=5), dict(language=None), dict(uri=["socket://x"])):
         d = dict(id="one", name="One", uri="socket://192.0.2.1", language="pcl5")

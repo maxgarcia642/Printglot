@@ -171,8 +171,9 @@ def borrowed(model: str, device: str = "") -> Tuple[str, Dict[str, str], str]:
 
 def _reason(log: bytes) -> str:
     """The last thing that went wrong, in the drivers' own words and without the folders of this computer."""
-    lines = re.findall(r"^(?:ERROR|CRIT|ALERT|EMERG): *(.*\S)", log.decode("utf-8", "replace"), re.M)
-    text = "".join(c for c in re.sub(r"(?<![\w.-])(/[^/\s]+)*/(?=[^/\s])", "", lines[-1]) if c.isprintable()) if lines else ""
+    lines = [x.strip() for x in re.findall(r"^(?:ERROR|CRIT|ALERT|EMERG):(.*)$", log.decode("utf-8", "replace"), re.M)]
+    last = next(filter(None, reversed(lines)), "")
+    text = "".join(c for c in re.sub(r"(?<![\w.-])/(?:[^/\s]+/)*(?=[^/\s])", "", last) if c.isprintable())
     return " (%s)" % text.rstrip(".")[:160] if text else ""
 
 

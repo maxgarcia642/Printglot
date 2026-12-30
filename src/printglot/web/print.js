@@ -93,7 +93,7 @@ function drawForm() {
 
 function count(by) {
   const e = $("#copies");
-  e.value = Math.max(1, Math.min(999, (parseInt(e.value, 10) || 1) + by));
+  e.value = Math.max(1, Math.min(999, (Number.parseInt(e.value, 10) || 1) + by));
 }
 
 function drawFiles() {
@@ -185,7 +185,7 @@ async function printAll() {
   sending = false;
   note.textContent = "";
   drawFiles();
-  look();
+  await look();
 }
 
 // ------------------------------------------------------------ what became of it
@@ -204,7 +204,7 @@ function drawJobs() {
 async function stop(j) {
   try { Object.assign(j, await call("POST", "guest/jobs/" + j.key + "/cancel")); } catch (e) { say(e.message); }
   drawJobs();
-  look();
+  await look();
 }
 
 /** Ask for news: often while something is printing, now and then while the page is only open. */
@@ -252,5 +252,5 @@ jobs = recall();
 $("#apps").open = false;
 apps();
 addEventListener("hashchange", () => { if (printers) drawForm(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); });
-look();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) void look(); });
+void look();
