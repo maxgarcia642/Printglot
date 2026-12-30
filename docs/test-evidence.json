@@ -1,0 +1,3594 @@
+{
+ "bonjour": [
+  {
+   "checked_with": "Windows' own search for devices",
+   "independent_software": true,
+   "result": "found, with the AirPrint details",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_bonjour_announcement",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "this program's own browser",
+   "independent_software": false,
+   "result": "found, with the AirPrint details",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_bonjour_announcement",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "macOS's own Bonjour, asked by CUPS's ippfind",
+   "independent_software": true,
+   "result": "found, with the AirPrint details",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_bonjour_announcement",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Avahi, asked by CUPS's ippfind",
+   "independent_software": true,
+   "result": "found, with the AirPrint details",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_bonjour_announcement",
+   "version": "0.5.0"
+  }
+ ],
+ "braille": [
+  {
+   "checked_with": "separate grade 1 decoder",
+   "independent_software": false,
+   "result": "all 14 lines readable",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_braille",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "liblouis, Unified English Braille grade 1",
+   "independent_software": true,
+   "result": "the same cells for 74 words",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_braille_matches_liblouis",
+   "version": "0.5.0"
+  }
+ ],
+ "brother_ql": [
+  {
+   "checked_with": "printer-driver-ptouch, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both labels",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_ptouch_driver[brother_ql-300-points0-90- TransferMode=1 StatusNotification=1 QL PixelXfer=ULP BytesPerLine=90 Align=Right MediaType=Tape SoftwareMirror LabelPreamble MinMargin=8.4 Margin=0 CutLabel=0 noChainPrinting AutoCut PrintDensity=0 PrintQuality=High ]",
+   "version": "0.4.0"
+  },
+  {
+   "checked_with": "decoder written from Brother's Raster Command Reference",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_brother_ql[roll_62mm-696-12]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Brother's Raster Command Reference",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_brother_ql[roll_29mm-306-6]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Brother's Raster Command Reference",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_brother_ql[om_62x100-label_62x100mm-696-12]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "printer-driver-ptouch, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both labels",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_ptouch_driver[brother_ql-300-points0-90-options0]",
+   "version": "0.5.0"
+  }
+ ],
+ "cat": [
+  {
+   "checked_with": "our decoder and frames published by others",
+   "independent_software": false,
+   "result": "384 dots wide, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_cat[384-roll_58mm]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder and frames published by others",
+   "independent_software": false,
+   "result": "576 dots wide, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_cat[576-roll_80mm]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder and frames published by others",
+   "independent_software": false,
+   "result": "1728 dots wide, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_cat[1728-roll_216mm]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our stand-in for an MXW01",
+   "independent_software": false,
+   "result": "4 pages, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_cat_newer",
+   "version": "0.5.0"
+  }
+ ],
+ "commodore": [
+  {
+   "checked_with": "our decoder, which also reads the example in Commodore's own manual",
+   "independent_software": false,
+   "result": "6 pages, 0 differing dots, no drift",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_commodore",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:appletalk": [
+  {
+   "checked_with": "a stand-in for Netatalk's pap",
+   "independent_software": false,
+   "result": "the job arrived unchanged, under the right name",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_appletalk",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:bjnp": [
+  {
+   "checked_with": "our stand-in for a Canon printer, which also takes a job from CUPS's own BJNP backend",
+   "independent_software": false,
+   "result": "the job arrived unchanged",
+   "second_driver": true,
+   "test": "tests/test_new_connections.py::test_bjnp",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:ble": [
+  {
+   "checked_with": "stand-ins for the radio and for a cat printer",
+   "independent_software": false,
+   "result": "the page arrived whole, and nothing was sent while the printer asked to wait",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_ble_cat_printer",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "stand-ins for the radio and for a Niimbot D110",
+   "independent_software": false,
+   "result": "two pages, each message sent only after the last answer",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_ble_niimbot",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "stand-ins for the radio and for a LetraTag 200B",
+   "independent_software": false,
+   "result": "two labels arrived whole",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_ble_letratag",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:cbm": [
+  {
+   "checked_with": "a stand-in for OpenCBM's cbmctrl",
+   "independent_software": false,
+   "result": "the job arrived unchanged, between the commands its manual gives",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_commodore_bus",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:ftp": [
+  {
+   "checked_with": "pyftpdlib's FTP server",
+   "independent_software": true,
+   "result": "the file arrived unchanged",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_ftp",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:ipp": [
+  {
+   "checked_with": "a stand-in for a printer that runs out of paper in the middle of a job",
+   "independent_software": false,
+   "result": "the user was told why, and the job arrived whole",
+   "second_driver": false,
+   "test": "tests/test_patience.py::test_an_ipp_printer_out_of_paper[False]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS ippeveprinter, accepting only image/urf,image/jpeg",
+   "independent_software": true,
+   "result": "job accepted, page matches",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_print_to_ippeveprinter[image/urf,image/jpeg-urf-urf]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS ippeveprinter, accepting only application/pdf",
+   "independent_software": true,
+   "result": "job accepted, page matches",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_print_to_ippeveprinter[application/pdf-pdf-pdf]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS ippeveprinter, accepting only image/pwg-raster",
+   "independent_software": true,
+   "result": "job accepted, page matches",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_print_to_ippeveprinter[image/pwg-raster-pwg-pwg]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS ippeveprinter, accepting only image/jpeg",
+   "independent_software": true,
+   "result": "job accepted, page matches",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_print_to_ippeveprinter[image/jpeg-jpeg-jpg]",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:ipps": [
+  {
+   "checked_with": "a stand-in for a printer that runs out of paper in the middle of a job",
+   "independent_software": false,
+   "result": "the user was told why, and the job arrived whole",
+   "second_driver": false,
+   "test": "tests/test_patience.py::test_an_ipp_printer_out_of_paper[True]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS ippeveprinter over TLS",
+   "independent_software": true,
+   "result": "job accepted; refused after the certificate changed",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_secure_ipp_and_a_changed_certificate",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:lpd": [
+  {
+   "checked_with": "this program's own LPD server",
+   "independent_software": false,
+   "result": "job, title and document arrived",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_lpd_both_ways",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's LPD server (cups-lpd)",
+   "independent_software": true,
+   "result": "printer data arrived unchanged",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_our_lpd_against_cups",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:mail": [
+  {
+   "checked_with": "a stand-in for a mail server",
+   "independent_software": false,
+   "result": "the PDF arrived unchanged, and no password went out unencrypted",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_mail",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:obex": [
+  {
+   "checked_with": "obexpushd, without a radio",
+   "independent_software": true,
+   "result": "the picture arrived unchanged",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_obex_push",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:pickup": [
+  {
+   "checked_with": "a stand-in for a Star printer with CloudPRNT",
+   "independent_software": false,
+   "result": "it asked, fetched the page and reported the end",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_star_cloudprnt",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "a stand-in for an Epson printer with Server Direct Print",
+   "independent_software": false,
+   "result": "it asked, fetched the page and reported the end",
+   "second_driver": false,
+   "test": "tests/test_new_connections.py::test_epson_server_direct_print",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:queue": [
+  {
+   "checked_with": "a CUPS raw queue",
+   "independent_software": true,
+   "result": "printer data arrived unchanged",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_raw_through_a_system_queue",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:serial": [
+  {
+   "checked_with": "a pseudo terminal",
+   "independent_software": false,
+   "result": "all 256 byte values passed unchanged at 9600 baud",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_serial_connection",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:smb": [
+  {
+   "checked_with": "a Samba print share",
+   "independent_software": true,
+   "result": "printer data arrived unchanged",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_windows_share",
+   "version": "0.5.0"
+  }
+ ],
+ "connection:socket": [
+  {
+   "checked_with": "a TCP listener",
+   "independent_software": false,
+   "result": "every byte arrived in order",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_socket_connection",
+   "version": "0.5.0"
+  }
+ ],
+ "cpcl": [
+  {
+   "checked_with": "decoder written from the CPCL Command Manual",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_cpcl",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's rastertolabel, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both pages",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_cups_driver[cpcl-rastertolabel]",
+   "version": "0.5.0"
+  }
+ ],
+ "dpl": [
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_dpl[203]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_dpl[300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Gutenprint's Datamax driver, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both labels",
+   "second_driver": true,
+   "test": "tests/test_maker_drivers.py::test_datamax_labels_match_gutenprint",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Gutenprint's Datamax driver, given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_datamax_labels_match_gutenprint",
+   "version": "0.5.0"
+  }
+ ],
+ "dymo": [
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_dymo",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's rastertolabel, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both pages",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_cups_driver[dymo-rastertolabel]",
+   "version": "0.5.0"
+  }
+ ],
+ "dymo_lm": [
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "12 mm tape, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_dymo_tape[12-64]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "19 mm tape, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_dymo_tape[19-96]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "6 mm tape, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_dymo_tape[6-32]",
+   "version": "0.5.0"
+  }
+ ],
+ "epl2": [
+  {
+   "checked_with": "decoder that follows the commands CUPS and LPrint send",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_epl2",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's rastertolabel, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both pages",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_cups_driver[epl2-rastertolabel]",
+   "version": "0.5.0"
+  }
+ ],
+ "epos": [
+  {
+   "checked_with": "Python's XML reader and our decoder",
+   "independent_software": false,
+   "result": "2 pages, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_epos_and_png",
+   "version": "0.5.0"
+  }
+ ],
+ "escp2": [
+  {
+   "checked_with": "decoder written from Epson's ESC/P Reference Manual",
+   "independent_software": false,
+   "result": "every ink plane identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escp2[kw0]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Epson's ESC/P Reference Manual",
+   "independent_software": false,
+   "result": "every ink plane identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escp2[kw1]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Epson's ESC/P Reference Manual",
+   "independent_software": false,
+   "result": "every ink plane identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escp2[kw2]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Epson's ESC/P Reference Manual",
+   "independent_software": false,
+   "result": "every ink plane identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escp2[kw3]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Ghostscript's stcolor and st800 drivers, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot, all four inks",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_ghostscript_stylus_driver",
+   "version": "0.5.0"
+  }
+ ],
+ "escp24": [
+  {
+   "checked_with": "decoder written from Epson's ESC/P Reference Manual",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escp24",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's rastertoepson, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both pages",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_cups_driver[escp24-180dpi]",
+   "version": "0.5.0"
+  }
+ ],
+ "escp9": [
+  {
+   "checked_with": "decoder written from Epson's ESC/P Reference Manual",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escp9[dpi0-3]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Epson's ESC/P Reference Manual",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escp9[dpi1-None]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Epson's ESC/P Reference Manual",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escp9[dpi2-1]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Epson's ESC/P Reference Manual",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escp9[dpi3-3]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's rastertoepson, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both pages",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_cups_driver[escp9-120x72dpi]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's rastertoepson, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both pages",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_cups_driver[escp9-240x72dpi]",
+   "version": "0.5.0"
+  }
+ ],
+ "escpos": [
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place, cut at the end",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escpos[False]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place, cut at the end",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escpos[True]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder, which also reads a receipt that escpos-php made",
+   "independent_software": false,
+   "result": "2 pages, 0 differing dots",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_receipt_decoder_on_another_program",
+   "version": "0.5.0"
+  }
+ ],
+ "escpr": [
+  {
+   "checked_with": "decoder written from the source of Epson's driver",
+   "independent_software": false,
+   "result": "every pixel identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escpr[color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from the source of Epson's driver",
+   "independent_software": false,
+   "result": "every pixel identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escpr[gray]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from the source of Epson's driver",
+   "independent_software": false,
+   "result": "every pixel identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escpr[300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from the source of Epson's driver",
+   "independent_software": false,
+   "result": "every pixel identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_escpr[a4]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[Letter-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[Letter-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[A4-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[A4-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[Legal-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[Legal-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[4X6FULL-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[4X6FULL-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[2L-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[2L-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[8x10-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[8x10-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[A5-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[A5-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[A6-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[A6-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[B5-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[B5-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[Postcard-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[Postcard-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[ENV10-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[ENV10-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[EnvDL-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[EnvDL-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[ENVC6-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[ENVC6-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[INDEX5-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[INDEX5-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[HLT-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[HLT-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[EXE-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[EXE-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[A3-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[A3-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[USB-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[USB-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[B4-360]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver (epson-inkjet-printer-escpr 1.7.17), given the same dots",
+   "independent_software": true,
+   "result": "identical job commands and identical dots on 19 paper sizes at 300 and 360 dpi",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_paper[B4-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[1-page]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[5-pages]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[two-sided]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[two-sided-odd]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[two-sided-short-edge]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[gray]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[draft]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[high]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[photo]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[matte]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[ultra-glossy]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[rear-tray]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[tray-2]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided, gray, draft, high, photo and tray jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_matches_epsons_driver_on_every_kind_of_job[manual]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson's own driver, given the same dots",
+   "independent_software": true,
+   "result": "copies repeat whole sheets; blank sides kept",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_escpr_copies_and_blank_sides",
+   "version": "0.5.0"
+  }
+ ],
+ "fgl": [
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "2 tickets, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_fgl",
+   "version": "0.5.0"
+  }
+ ],
+ "ghostscript": [
+  {
+   "checked_with": "Ghostscript",
+   "independent_software": true,
+   "result": "its ljet4 driver prints the page through us",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_ghostscript_drivers",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "GhostPCL 10.0.0",
+   "independent_software": true,
+   "result": "its ljet4 driver prints the page through us",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_ghostscript_drivers",
+   "version": "0.5.0"
+  }
+ ],
+ "gpgl": [
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "1 page of pen strokes, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_gpgl",
+   "version": "0.5.0"
+  }
+ ],
+ "guide": [
+  {
+   "checked_with": "the names that 93 Brother lasers send about themselves, collected by brlaser",
+   "independent_software": true,
+   "result": "the right answer to whether they take PCL",
+   "second_driver": false,
+   "test": "tests/test_guide.py::test_which_brother_lasers_take_pcl",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "the OpenPrinting database",
+   "independent_software": true,
+   "result": "5935 of 5978 models: the right language, or rightly none (99.3%)",
+   "second_driver": false,
+   "test": "tests/test_guide.py::test_guide_against_the_openprinting_database",
+   "version": "0.5.0"
+  }
+ ],
+ "hbpl": [
+  {
+   "checked_with": "foo2zjs's own program (foo2hbpl2)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hbpl, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hbpl2)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hbpl, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hbpl2)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hbpl black, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hbpl2)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hbpl black, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[hbpl color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[hbpl-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (hbpldecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[hbpl color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (hbpldecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[hbpl]",
+   "version": "0.5.0"
+  }
+ ],
+ "hiperc": [
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc black, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc black, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc black, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc black, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc c810, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hiperc)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[hiperc c810, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[hiperc color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[hiperc c810-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (hipercdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[hiperc color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (hipercdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[hiperc c810]",
+   "version": "0.5.0"
+  }
+ ],
+ "hpgl": [
+  {
+   "checked_with": "stroke replay",
+   "independent_software": false,
+   "result": "every dot covered by a pen stroke",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_hpgl_strokes",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "hp2xx 3.4.4",
+   "independent_software": true,
+   "result": "same drawing",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_hpgl_hp2xx",
+   "version": "0.5.0"
+  }
+ ],
+ "hprtl": [
+  {
+   "checked_with": "GhostPCL 10.0.0 in RTL mode",
+   "independent_software": true,
+   "result": "same page",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_hprtl[True]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "GhostPCL 10.0.0 in RTL mode",
+   "independent_software": true,
+   "result": "same page",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_hprtl[False]",
+   "version": "0.5.0"
+  }
+ ],
+ "imagewriter": [
+  {
+   "checked_with": "our decoder, which reads Ghostscript's own iwlo driver without a wrong dot",
+   "independent_software": false,
+   "result": "fast: 2 pages, 0 differing dots",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_imagewriter[iwlo-fast-dpi0-8]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder, which reads Ghostscript's own iwhi driver without a wrong dot",
+   "independent_software": false,
+   "result": "dense: 2 pages, 0 differing dots",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_imagewriter[iwhi-dense-dpi1-8]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder, which reads Ghostscript's own iwlq driver without a wrong dot",
+   "independent_software": false,
+   "result": "lq: 2 pages, 0 differing dots",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_imagewriter[iwlq-lq-dpi2-24]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder, which reads Ghostscript's own m8510 driver without a wrong dot",
+   "independent_software": false,
+   "result": "citoh: 2 pages, 0 differing dots",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_imagewriter[m8510-citoh-dpi3-8]",
+   "version": "0.5.0"
+  }
+ ],
+ "instax": [
+  {
+   "checked_with": "our stand-in and Pillow",
+   "independent_software": false,
+   "result": "mini: the picture arrives whole, 600 x 800",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_instax[mini-size0]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our stand-in and Pillow",
+   "independent_software": false,
+   "result": "square: the picture arrives whole, 800 x 800",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_instax[square-size1]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our stand-in and Pillow",
+   "independent_software": false,
+   "result": "wide: the picture arrives whole, 1260 x 840",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_instax[wide-size2]",
+   "version": "0.5.0"
+  }
+ ],
+ "intake:lpd": [
+  {
+   "checked_with": "CUPS's lpd backend",
+   "independent_software": true,
+   "result": "document received and printed",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_cups_sends_to_our_old_style_ports[lpd]",
+   "version": "0.5.0"
+  }
+ ],
+ "intake:socket": [
+  {
+   "checked_with": "CUPS's socket backend",
+   "independent_software": true,
+   "result": "document received and printed",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_cups_sends_to_our_old_style_ports[socket]",
+   "version": "0.5.0"
+  }
+ ],
+ "ipl": [
+  {
+   "checked_with": "our decoder, which also reads the example in Intermec's own manual",
+   "independent_software": false,
+   "result": "2 labels, 0 differing dots",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_ipl",
+   "version": "0.5.0"
+  }
+ ],
+ "ipp-server": [
+  {
+   "checked_with": "CUPS ipptool, ipp-1.1.test",
+   "independent_software": true,
+   "result": "30 tests passed, 0 failed",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_official_ipp_suite[ipp-1.1.test]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS ipptool, ipp-2.0.test",
+   "independent_software": true,
+   "result": "31 tests passed, 0 failed",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_official_ipp_suite[ipp-2.0.test]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS ipptool, ipp-1.1.test",
+   "independent_software": true,
+   "result": "40 tests passed, 0 failed",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_official_ipp_suite[ipp-1.1.test]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS ipptool, ipp-2.0.test",
+   "independent_software": true,
+   "result": "41 tests passed, 0 failed",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_official_ipp_suite[ipp-2.0.test]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "PWG IPP Everywhere suite (pcl5 printer)",
+   "independent_software": true,
+   "result": "0 failed; 36 raster print jobs accepted and printed",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_official_everywhere_suite[pcl5]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "PWG IPP Everywhere suite (pcl3gui2 printer)",
+   "independent_software": true,
+   "result": "0 failed; 51 raster print jobs accepted and printed",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_official_everywhere_suite[pcl3gui2]",
+   "version": "0.5.0"
+  }
+ ],
+ "jpeg": [
+  {
+   "checked_with": "Pillow / libjpeg",
+   "independent_software": true,
+   "result": "0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_jpeg",
+   "version": "0.5.0"
+  }
+ ],
+ "jscript": [
+  {
+   "checked_with": "our decoder, which also reads a cab label that Plakette made",
+   "independent_software": false,
+   "result": "2 pages, 0 differing dots",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_jscript",
+   "version": "0.5.0"
+  }
+ ],
+ "lavaflow": [
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 2530, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 2530, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 2530, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 2530, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 1600, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 1600, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 1600, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 1600, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow black, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow black, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow black, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow black, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 2480, one-sided, 1, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 2480, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 2480, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2lava)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[lavaflow 2480, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[lavaflow color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[lavaflow 2480 color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (lavadecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[lavaflow color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (opldecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[lavaflow 2480 color]",
+   "version": "0.5.0"
+  }
+ ],
+ "letratag": [
+  {
+   "checked_with": "our stand-in for the printer",
+   "independent_software": false,
+   "result": "a label arrives upright, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_labels_on_their_side",
+   "version": "0.5.0"
+  }
+ ],
+ "niimbot": [
+  {
+   "checked_with": "a job recorded on its way from another program to a real Niimbot B1",
+   "independent_software": false,
+   "result": "the same label gives the same messages, all but the dot count in each row",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_niimbot_says_what_others_said",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "B1: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_niimbot[B1-384-False]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "D11: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_niimbot[D11-96-True]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "D110: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_niimbot[D110-96-True]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "B21 Pro: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_niimbot[B21 Pro-591-False]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "B21-C2B: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_niimbot[B21-C2B-384-False]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "D110_M: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_niimbot[D110_M-120-True]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "H1S: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_niimbot[H1S-96-True]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "b3s: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_niimbot[b3s-576-False]",
+   "version": "0.5.0"
+  }
+ ],
+ "oakt": [
+  {
+   "checked_with": "foo2zjs's own program (foo2oak)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[oakt 1500, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2oak)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[oakt 1500, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2oak)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[oakt 1500, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2oak)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[oakt 1500 black, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2oak)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[oakt 1500 black, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2oak)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[oakt 1500 black, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[oakt color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[oakt km1635-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (oakdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[oakt color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (oakdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[oakt km1635]",
+   "version": "0.5.0"
+  }
+ ],
+ "paperang": [
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "1 page, 0 differing dots, all checksums right",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_paperang",
+   "version": "0.5.0"
+  }
+ ],
+ "pcl3": [
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every ink plane identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pcl3[kcmy-4]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every ink plane identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pcl3[cmy-3]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every ink plane identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pcl3[k-1]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's rastertohp, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of all four inks",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_cups_deskjet_driver",
+   "version": "0.5.0"
+  }
+ ],
+ "pcl3gui2": [
+  {
+   "checked_with": "HP's hpcups 3.23.12 driver output for the OfficeJet 5740",
+   "independent_software": true,
+   "result": "same job setup commands, same picture; our dots identical to the page",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pcl3gui2_matches_hp_driver",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[business_inkjet_1000]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_3520_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[business_inkjet_2200]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_990c]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_1200_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_1010_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_8010_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_pro_8720]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_pro_8000_a809]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_pro_8610]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_2600_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_5640_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_5740_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_6800]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_5570_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_6100]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_2510_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_460]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_2130_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[deskjet_3700_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_100_mobile_l411]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_pro_3610]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_6500_e710n-z]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[officejet_7510_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[photosmart_8700_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[envy_4520_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[envy_photo_7100_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[psc_2350_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical commands and dots for 29 models, one from each family",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_inkjets_match_hps_driver[photosmart_c4200_series]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_two_sided_jobs_match_hps_driver[two-sided-long-edge-DuplexNoTumble]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP's own driver (hpcups 3.23.12), given the same dots",
+   "independent_software": true,
+   "result": "identical two-sided jobs",
+   "second_driver": false,
+   "test": "tests/test_maker_drivers.py::test_hp_two_sided_jobs_match_hps_driver[two-sided-short-edge-DuplexTumble]",
+   "version": "0.5.0"
+  }
+ ],
+ "pcl5": [
+  {
+   "checked_with": "GhostPCL 10.0.0",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pcl5[pcl5]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "GhostPCL 10.0.0",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pcl5[pcl4]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "GhostPCL 10.0.0",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pcl5[5e-600]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "GhostPCL 10.0.0",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pcl5[5c]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "GhostPCL 10.0.0",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pcl5[a4]",
+   "version": "0.5.0"
+  }
+ ],
+ "pclm": [
+  {
+   "checked_with": "cups-filters pclmtoraster",
+   "independent_software": true,
+   "result": "2 pages, every pixel identical",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pclm",
+   "version": "0.5.0"
+  }
+ ],
+ "pclxl": [
+  {
+   "checked_with": "GhostPCL 10.0.0",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pclxl[mono-600]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "GhostPCL 10.0.0",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pclxl[color-jpeg]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "GhostPCL 10.0.0",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pclxl[color-lossless]",
+   "version": "0.5.0"
+  }
+ ],
+ "pdf": [
+  {
+   "checked_with": "Ghostscript 10.02.1",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pdf[True]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Ghostscript 10.02.1",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_pdf[False]",
+   "version": "0.5.0"
+  }
+ ],
+ "peripage": [
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "1 page, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_peripage",
+   "version": "0.5.0"
+  }
+ ],
+ "phomemo": [
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "m02: the page, dot for dot",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_phomemo[m02-roll_58mm-384]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "m110: the page, dot for dot",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_phomemo[m110-om_40x30-label_40x30mm-384]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "d30: the page, dot for dot",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_phomemo[d30-om_12x40-label_12x40mm-96]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "m02: the page, dot for dot",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_phomemo[m02-roll_58mm-624]",
+   "version": "0.5.0"
+  }
+ ],
+ "png": [
+  {
+   "checked_with": "Pillow",
+   "independent_software": true,
+   "result": "2 pages in one picture, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_epos_and_png",
+   "version": "0.5.0"
+  }
+ ],
+ "postscript": [
+  {
+   "checked_with": "Ghostscript 10.02.1",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_postscript[level2]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Ghostscript 10.02.1",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_postscript[level2-color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Ghostscript 10.02.1",
+   "independent_software": true,
+   "result": "2 pages, 0 differing pixels",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_postscript[level1]",
+   "version": "0.5.0"
+  }
+ ],
+ "ppd": [
+  {
+   "checked_with": "Brother HL-2140 series, using brlaser v6",
+   "independent_software": true,
+   "result": "199 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Brother HL-2140]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Brother HL-L2300D series, using brlaser v6",
+   "independent_software": true,
+   "result": "199 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Brother HL-L2300D]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Samsung ML-2010, 2.0.0",
+   "independent_software": true,
+   "result": "160 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Samsung ML-2010]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Xerox Phaser 3117, 2.0.0",
+   "independent_software": true,
+   "result": "160 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Xerox Phaser 3117]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Dell 1110, 2.0.0",
+   "independent_software": true,
+   "result": "396 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Dell 1110]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Epson Stylus Photo R300 - CUPS+Gutenprint v5.3.4",
+   "independent_software": true,
+   "result": "2333 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Epson Stylus Photo R300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Canon PIXMA MG3620 - CUPS+Gutenprint v5.3.4",
+   "independent_software": true,
+   "result": "2560 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Canon PIXMA MG3620]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Canon PIXMA iP4000 - CUPS+Gutenprint v5.3.4",
+   "independent_software": true,
+   "result": "1382 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Canon PIXMA iP4000]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Kodak ESP 5200 Series AiO",
+   "independent_software": true,
+   "result": "1433 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Kodak ESP 5250]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Lexmark Z53 - CUPS+Gutenprint v5.3.4",
+   "independent_software": true,
+   "result": "1284 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Lexmark Z53]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Mitsubishi CP-D70DW - CUPS+Gutenprint v5.3.4",
+   "independent_software": true,
+   "result": "10124 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Mitsubishi CP-D70DW]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HiTi P525L - CUPS+Gutenprint v5.3.4",
+   "independent_software": true,
+   "result": "9956 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[HiTi P525L]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Canon SELPHY CP1300 - CUPS+Gutenprint v5.3.4",
+   "independent_software": true,
+   "result": "14017 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Canon SELPHY CP1300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Dai Nippon Printing DS40 - CUPS+Gutenprint v5.3.4",
+   "independent_software": true,
+   "result": "12540 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[DNP DS40]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Olympus P-440 - CUPS+Gutenprint v5.3.4",
+   "independent_software": true,
+   "result": "39710 KB of printer data",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Olympus P-440]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP LaserJet 1020 Foomatic/foo2zjs-z1 (recommended)",
+   "independent_software": true,
+   "result": "84 KB of printer data, both pages read back by zjsdecode",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[HP LaserJet 1020]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "HP Color LaserJet 2600n Foomatic/foo2hp (recommended)",
+   "independent_software": true,
+   "result": "129 KB of printer data, both pages read back by zjsdecode",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[HP Color LaserJet 2600n]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "KONICA MINOLTA magicolor 2430 DL Foomatic/foo2zjs (recommended)",
+   "independent_software": true,
+   "result": "93 KB of printer data, both pages read back by zjsdecode",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Konica Minolta magicolor 2430 DL]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "KONICA MINOLTA magicolor 1600W Foomatic/foo2lava (recommended)",
+   "independent_software": true,
+   "result": "227 KB of printer data, both pages read back by lavadecode",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Konica Minolta magicolor 1600W]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Xerox Phaser 6115MFP Foomatic/foo2lava (recommended)",
+   "independent_software": true,
+   "result": "209 KB of printer data, both pages read back by lavadecode",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Xerox Phaser 6115MFP]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Oki C3200 Foomatic/foo2hiperc (recommended)",
+   "independent_software": true,
+   "result": "7989 KB of printer data, both pages read back by hipercdecode",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Oki C3200]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Samsung CLP-300, 2.0.0",
+   "independent_software": true,
+   "result": "256 KB of printer data, both pages read back by qpdldecode",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Samsung CLP-300]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Fuji Xerox DocuPrint P205 Foomatic/foo2hbpl2 (recommended)",
+   "independent_software": true,
+   "result": "122 KB of printer data, both pages read back by hbpldecode",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_borrowed_driver[Fuji Xerox DocuPrint P205]",
+   "version": "0.5.0"
+  }
+ ],
+ "proprinter": [
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_proprinter[60]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_proprinter[120]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_proprinter[240]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Ghostscript's ibmpro driver, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_ghostscript_proprinter_driver[120x72]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Ghostscript's ibmpro driver, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_ghostscript_proprinter_driver[240x72]",
+   "version": "0.5.0"
+  }
+ ],
+ "ptouch": [
+  {
+   "checked_with": "printer-driver-ptouch, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both labels",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_ptouch_driver[ptouch-180-points1-16- TransferMode=1 PT PixelXfer=RLE BytesPerLine=16 Align=Center LabelPreamble Margin=0 noChainPrinting AutoCut LabelRecovery ]",
+   "version": "0.4.0"
+  },
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_ptouch",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "printer-driver-ptouch, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both labels",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_ptouch_driver[ptouch-180-points1-16-options1]",
+   "version": "0.5.0"
+  }
+ ],
+ "pwg": [
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[True-one-sided-pwg]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[True-two-sided-long-edge-pwg]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[True-two-sided-short-edge-pwg]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[False-one-sided-pwg]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[False-two-sided-long-edge-pwg]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[False-two-sided-short-edge-pwg]",
+   "version": "0.5.0"
+  }
+ ],
+ "qpdl": [
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 300, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 300, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 300, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 300, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 300 black, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 300 black, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 300 black, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 300 black, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 600, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 600, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 600, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 600, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 310, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 310, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 310, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 310, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 310 black, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 310 black, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 310 black, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 310 black, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 620, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 620, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 620, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2qpdl)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[qpdl 620, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[qpdl 300 color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[qpdl 600-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[qpdl 310 color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[qpdl 620 color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (qpdldecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[qpdl 300 color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (qpdldecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[qpdl 600]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (qpdldecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[qpdl 310 color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (qpdldecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[qpdl 620 color]",
+   "version": "0.5.0"
+  }
+ ],
+ "sbpl": [
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_sbpl",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder, which also reads the same label out of Plakette's EPL2, TSPL and SBPL files",
+   "independent_software": false,
+   "result": "2 pages, 0 differing dots",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_tspl_and_sbpl_with_a_proven_decoder[sbpl]",
+   "version": "0.5.0"
+  }
+ ],
+ "slx": [
+  {
+   "checked_with": "foo2zjs's own program (foo2slx)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[slx, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2slx)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[slx, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2slx)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[slx black, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2slx)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[slx black, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[slx color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[slx-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (slxdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[slx color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (slxdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[slx]",
+   "version": "0.5.0"
+  }
+ ],
+ "snmp": [
+  {
+   "checked_with": "net-snmp's snmpd",
+   "independent_software": true,
+   "result": "answer read correctly",
+   "second_driver": false,
+   "test": "tests/test_service.py::test_snmp_against_a_real_agent",
+   "version": "0.5.0"
+  }
+ ],
+ "starprnt": [
+  {
+   "checked_with": "decoder that insists on the command order of Star's CUPS driver",
+   "independent_software": false,
+   "result": "every dot in place, cut at the end",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_star[True]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder that insists on the command order of Star's CUPS driver",
+   "independent_software": false,
+   "result": "every dot in place, cut at the end",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_star[False]",
+   "version": "0.5.0"
+  }
+ ],
+ "system": [
+  {
+   "checked_with": "CUPS with its generic PostScript driver",
+   "independent_software": true,
+   "result": "both pages match the document",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_through_an_installed_driver",
+   "version": "0.5.0"
+  }
+ ],
+ "teletype": [
+  {
+   "checked_with": "separate Baudot decoder that unshifts on space",
+   "independent_software": false,
+   "result": "all 14 lines readable",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_teletype_five_bit[us]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate Baudot decoder that unshifts on space",
+   "independent_software": false,
+   "result": "all 14 lines readable",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_teletype_five_bit[ita2]",
+   "version": "0.5.0"
+  }
+ ],
+ "tests:linux": [
+  {
+   "checked_with": "Ubuntu 26.04.1 LTS, Python 3.13.18",
+   "independent_software": false,
+   "result": "909 passed, 203 skipped for want of a tool or a system",
+   "second_driver": false,
+   "test": "tests",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Ubuntu 24.04.5 LTS, Python 3.13.18",
+   "independent_software": false,
+   "result": "1102 passed, 10 skipped for want of a tool or a system",
+   "second_driver": false,
+   "test": "tests",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Ubuntu 24.04.5 LTS, Python 3.9.25",
+   "independent_software": false,
+   "result": "909 passed, 203 skipped for want of a tool or a system",
+   "second_driver": false,
+   "test": "tests",
+   "version": "0.5.0"
+  }
+ ],
+ "tests:macos": [
+  {
+   "checked_with": "macOS-26.7.3, Python 3.9.13",
+   "independent_software": false,
+   "result": "893 passed, 219 skipped for want of a tool or a system",
+   "second_driver": false,
+   "test": "tests",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "macOS-26.7.3, Python 3.13.17",
+   "independent_software": false,
+   "result": "893 passed, 219 skipped for want of a tool or a system",
+   "second_driver": false,
+   "test": "tests",
+   "version": "0.5.0"
+  }
+ ],
+ "tests:windows": [
+  {
+   "checked_with": "Windows Server 2025, Python 3.9.13",
+   "independent_software": false,
+   "result": "885 passed, 227 skipped for want of a tool or a system",
+   "second_driver": false,
+   "test": "tests",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Windows Server 2025, Python 3.13.17",
+   "independent_software": false,
+   "result": "885 passed, 227 skipped for want of a tool or a system",
+   "second_driver": false,
+   "test": "tests",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "Windows 11, Python 3.12.10",
+   "independent_software": false,
+   "result": "915 passed, 197 skipped for want of a tool or a system",
+   "second_driver": false,
+   "test": "tests",
+   "version": "0.5.0"
+  }
+ ],
+ "text": [
+  {
+   "checked_with": "text comparison",
+   "independent_software": false,
+   "result": "all 14 lines present and in order",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_plain_text",
+   "version": "0.5.0"
+  }
+ ],
+ "tpcl": [
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "packed pictures at 203 dpi: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_tpcl[203-packed]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "plain pictures at 203 dpi: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_tpcl[203-plain]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "packed pictures at 300 dpi: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_tpcl[300-packed]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder",
+   "independent_software": false,
+   "result": "plain pictures at 300 dpi: 2 labels, 0 differing dots",
+   "second_driver": false,
+   "test": "tests/test_new_languages.py::test_tpcl[300-plain]",
+   "version": "0.5.0"
+  }
+ ],
+ "tspl": [
+  {
+   "checked_with": "decoder written from the command format",
+   "independent_software": false,
+   "result": "every dot in place",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_tspl",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "our decoder, which also reads the same label out of Plakette's EPL2, TSPL and SBPL files",
+   "independent_software": false,
+   "result": "2 pages, 0 differing dots",
+   "second_driver": true,
+   "test": "tests/test_new_languages.py::test_tspl_and_sbpl_with_a_proven_decoder[tspl]",
+   "version": "0.5.0"
+  }
+ ],
+ "urf": [
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[True-one-sided-urf]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[True-two-sided-long-edge-urf]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[True-two-sided-short-edge-urf]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[False-one-sided-urf]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[False-two-sided-long-edge-urf]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS raster library (libcupsimage)",
+   "independent_software": true,
+   "result": "2 pages identical, duplex flags correct",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_driverless_raster[False-two-sided-short-edge-urf]",
+   "version": "0.5.0"
+  }
+ ],
+ "windows:com-lpt": [
+  {
+   "checked_with": "Windows Python under Wine, not Windows itself",
+   "independent_software": true,
+   "result": "all 256 byte values passed unchanged through COM and LPT",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_windows_com_and_lpt",
+   "version": "0.4.0"
+  },
+  {
+   "checked_with": "Windows Python under Wine, not Windows itself",
+   "independent_software": true,
+   "result": "a conversation over a COM port, one message for each answer",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_windows_com_listens",
+   "version": "0.4.0"
+  }
+ ],
+ "windows:driver": [
+  {
+   "checked_with": "Windows Python under Wine, not Windows itself",
+   "independent_software": true,
+   "result": "both pages drawn through GDI match the document",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_windows_driver",
+   "version": "0.4.0"
+  },
+  {
+   "checked_with": "Windows itself, through a printer that writes to a file",
+   "independent_software": true,
+   "result": "both pages drawn through GDI match the document",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_through_a_windows_driver",
+   "version": "0.5.0"
+  }
+ ],
+ "windows:no-console": [
+  {
+   "checked_with": "Windows Python under Wine, not Windows itself",
+   "independent_software": true,
+   "result": "started like the installed shortcut, and both pages of a job match",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_windows_service_without_a_console",
+   "version": "0.4.0"
+  }
+ ],
+ "windows:raw-queue": [
+  {
+   "checked_with": "Windows Python under Wine, not Windows itself",
+   "independent_software": true,
+   "result": "printer data arrived unchanged through winspool",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_windows_raw_queue",
+   "version": "0.4.0"
+  },
+  {
+   "checked_with": "Windows itself, through a printer that writes to a file",
+   "independent_software": true,
+   "result": "printer data arrived unchanged through winspool",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_raw_through_windows",
+   "version": "0.5.0"
+  }
+ ],
+ "windows:service": [
+  {
+   "checked_with": "Windows Python under Wine, not Windows itself",
+   "independent_software": true,
+   "result": "29 passed, 11 skipped",
+   "second_driver": false,
+   "test": "tests/test_bench.py::test_service_suite_on_windows_python",
+   "version": "0.4.0"
+  }
+ ],
+ "xqx": [
+  {
+   "checked_with": "foo2zjs's own program (foo2xqx)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[xqx, one-sided, 1, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2xqx)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[xqx, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[xqx-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (xqxdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[xqx]",
+   "version": "0.5.0"
+  }
+ ],
+ "zjs": [
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 1000, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 1000, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 2300, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 2300, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 2300, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 2300, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 1020, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 1020, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs p1102, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs p1102, two-sided-long-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs p1102, two-sided-short-edge, 1, 832 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs p1102, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs cp1025, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2zjs)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs cp1025, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hp)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 2600, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hp)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 2600, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hp)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 2600 black, one-sided, 2, 904 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own program (foo2hp)",
+   "independent_software": true,
+   "result": "the same bytes for the same dots",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_same_bytes_as_foo2zjs[zjs 2600 black, one-sided, 1, 908 dots wide]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[zjs 1000-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[zjs 2300 color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[zjs 1020-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[zjs p1102-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[zjs cp1025 color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "separate readers for the format and for JBIG",
+   "independent_software": false,
+   "result": "every dot of a Letter page is back in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_whole_pages_read_back[zjs 2600 color-letter]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (zjsdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[zjs 1000]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (zjsdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[zjs 2300 color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (zjsdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[zjs 1020]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (zjsdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[zjs p1102]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (zjsdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[zjs cp1025 color]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "foo2zjs's own decoder (zjsdecode)",
+   "independent_software": true,
+   "result": "reads the page, every dot in its place",
+   "second_driver": false,
+   "test": "tests/test_hostlasers.py::test_foo2zjs_reads_it[zjs 2600 color]",
+   "version": "0.5.0"
+  }
+ ],
+ "zpl": [
+  {
+   "checked_with": "decoder written from Zebra's ZPL II Programming Guide",
+   "independent_software": false,
+   "result": "every dot in place, every field within its size limit",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_zpl[203-acs]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Zebra's ZPL II Programming Guide",
+   "independent_software": false,
+   "result": "every dot in place, every field within its size limit",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_zpl[203-z64]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Zebra's ZPL II Programming Guide",
+   "independent_software": false,
+   "result": "every dot in place, every field within its size limit",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_zpl[300-acs]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "decoder written from Zebra's ZPL II Programming Guide",
+   "independent_software": false,
+   "result": "every dot in place, every field within its size limit",
+   "second_driver": false,
+   "test": "tests/test_languages.py::test_zpl[300-z64]",
+   "version": "0.5.0"
+  },
+  {
+   "checked_with": "CUPS's rastertolabel, read by the same decoder",
+   "independent_software": false,
+   "result": "every dot of both pages",
+   "second_driver": true,
+   "test": "tests/test_second_driver.py::test_decoder_reads_the_cups_driver[zpl-rastertolabel]",
+   "version": "0.5.0"
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printglot</title>
+<link rel="icon" href="/icon-48.png">
+<link rel="stylesheet" href="/style.css">
+<script src="/common.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <img src="/icon-128.png" alt="" width="40" height="40">
+  <h1>Printglot</h1>
+  <button type="button" class="act" id="open-add">Add a printer</button>
+</header>
+<p class="offline" id="offline" role="alert" hidden></p>
+<div class="desk">
+  <nav aria-label="Printers">
+    <h2 class="sr">Printers</h2>
+    <ul id="printers"></ul>
+  </nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<noscript><p class="offline">This page needs JavaScript. Everything here can also be done with the <code>printglot</code> command.</p></noscript>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<p id="say" role="status"></p>
+</body>
+</html>

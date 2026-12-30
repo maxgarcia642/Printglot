@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print here</title>
+<link rel="icon" href="/icon-48.png">
+<link rel="apple-touch-icon" href="/icon-512.png">
+<link rel="stylesheet" href="/style.css">
+<script src="/common.js" defer></script>
+<script src="/print.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <img src="/icon-128.png" alt="" width="40" height="40">
+  <h1>Print here</h1>
+</header>
+<p class="offline" id="offline" role="alert" hidden></p>
+<main class="guest">
+  <div id="form"></div>
+  <details class="apps" id="apps" open>
+    <summary>Print from your apps instead</summary>
+    <ol class="steps" id="steps" hidden></ol>
+    <p>Phones, tablets and computers on this network can add these printers.</p>
+    <ul><!-- printers --></ul>
+  </details>
+</main>
+<p id="say" role="status"></p>
+</body>
+</html>
