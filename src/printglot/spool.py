@@ -130,7 +130,7 @@ class Spooler:
     KEEP = 200                            # finished jobs remembered
     GIVE_UP = 30 * 60                     # seconds of "not answering" before a job fails
     WAITS = (3, 5, 10, 20, 30)
-    FORGOTTEN = 120                       # seconds a job may wait for its document (IPP multiple-operation-time-out)
+    FORGOTTEN = 240                       # seconds a job may wait for its document (IPP multiple-operation-time-out)
     ROOM = 200_000_000                    # bytes of disk that must stay free
     STALE = 3 * 24 * 3600                 # seconds after which a job from before a restart is not wanted any more
     LETS_GO = 5.0                         # seconds in which the system has let go of what an ended process held

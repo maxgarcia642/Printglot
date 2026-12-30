@@ -26,6 +26,7 @@ from .httpd import make_server
 from .intake import Folder, parse_port_map, start_lpd, start_raw
 from .ipp.server import IppService, Offer, from_network
 from .langs import external
+from .media import lookup_all
 from .page import LONG_EDGE, ONE_SIDED, SHORT_EDGE, JobOptions
 from .pipeline import content_type
 from .render import sniff
@@ -226,6 +227,8 @@ class App:
         options.update(fields.pop("options", None) or {})
         if same and info.get("media") and not fields.get("media"):
             fields["media"] = info["media"]
+        if fields.get("media_ready") is None:            # what it says is loaded now
+            fields["media_ready"] = [m.name for m in lookup_all((info.get("caps") or {}).get("media_ready", []))]
         p = Printer(id=fields.pop("id", None) or self.store.fresh_id(name), name=name, uri=uri, language=lang,
                     make_model=fields.pop("make_model", None) or info["make_model"], caps=info.get("caps") or {},
                     options=options, duplex=fields.pop("duplex", None) if "duplex" in fields else info.get("duplex"),
@@ -270,7 +273,7 @@ class App:
         busy = self.spooler.busy(p.id)
         d.update(language_title=o.lang.title, group=o.lang.group,
                  address=self.service.printer_uri(p, host=host or self._shown_host()),
-                 color_now=o.color, duplex_now=o.duplex, media_default=o.default,
+                 color_now=o.color, duplex_now=o.duplex, media_default=o.default, media_ready=[m.name for m in o.ready[1:]],
                  media_choices=[[m.name, m.title] for m in o.media], option_help=o.lang.options,
                  state="stopped" if busy and busy.state == 6 else "printing" if busy else "ready",
                  message=busy.message if busy else "",

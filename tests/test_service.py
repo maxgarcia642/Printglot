@@ -622,6 +622,30 @@ def test_apps_learn_what_a_printer_is_good_for(app, tmp_path):
     assert app.service.txt_record(p)["kind"] == "label,photo"
 
 
+def test_an_iphone_can_choose_any_paper_that_is_loaded(app, tmp_path):
+    """It offers what "media-ready" names.  The usual size comes first there, and each size has a tray of its own."""
+    p, _ = folder_printer(app, tmp_path, "pcl5", media="a4")
+    usual, photo, legal, large = "iso_a4_210x297mm", "na_index-4x6_4x6in", "na_legal_8.5x14in", "iso_a3_297x420mm"
+
+    def ready():
+        said = ipp(app, p.id, 0x0B).group(c.PRINTER)
+        names, trays = said.all("media-ready"), said.all("media-col-ready")
+        assert names[0] == said.get("media-default") and set(names) <= set(said.all("media-supported"))
+        assert [t.get("media-size").get("x-dimension") for t in trays] == [lookup(n).width for n in names]
+        return names, [t.get("media-source") for t in trays]
+    assert ready() == ([usual], ["auto"])
+    app.edit(p.id, {"media_ready": ["4x6", "a4", "legal", "a3"]})   # A3 is not offered otherwise
+    assert ready() == ([usual, photo, legal, large], ["auto", "auto.2", "auto.3", "auto.4"])
+    with pytest.raises(PrintglotError, match="unknown paper size"):
+        app.edit(p.id, {"media_ready": ["nonsense"]})
+    q = app.add("ipp://127.0.0.1:%d/ipp/print/%s" % (app.port, p.id), "Second")       # one that says itself what is loaded
+    assert (q.media, q.media_ready) == (None, [usual, photo, legal, large]) and app.view(q)["media_ready"] == [photo, legal, large]
+    home = ["--home", str(tmp_path / "other")]
+    assert cli.main(home + ["add", "Third", (tmp_path / "third").as_uri() + "/", "-l", "pcl5", "--loaded", "legal, 4x6"]) == 0
+    assert Store(home[1]).need("third").media_ready == [legal, photo]
+    assert cli.main(home + ["set", "third", "--loaded", ""]) == 0 and Store(home[1]).need("third").media_ready == []
+
+
 def test_bonjour_announcement(tmp_path, evidence):
     a = App(str(tmp_path / "home"), 0, share=True, bind="127.0.0.1")
     name = "Test %d" % os.getpid()

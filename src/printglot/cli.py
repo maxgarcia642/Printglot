@@ -52,6 +52,10 @@ def _yes(text):
     return None if text is None else text.lower() in ("yes", "true", "on", "1")
 
 
+def _papers(text):
+    return None if text is None else [w.strip() for w in text.split(",") if w.strip()]
+
+
 def _job(a) -> JobOptions:
     o = JobOptions(title=a.title or os.path.splitext(os.path.basename(a.file))[0], user=os.environ.get("USER") or
                    os.environ.get("USERNAME") or "me", copies=a.copies, sides=_SIDES[a.sides], color=a.color,
@@ -138,8 +142,8 @@ def c_discover(a):
 def c_add(a):
     app = App(a.home, 0)
     opts = _options(a.option)
-    p = app.add(a.uri, a.name, a.language, a.model, id=a.id, media=a.media, dpi=_dpi(a.dpi), color=_yes(a.color), options=opts,
-                location=a.location, **({"duplex": _yes(a.duplex)} if a.duplex else {}))
+    p = app.add(a.uri, a.name, a.language, a.model, id=a.id, media=a.media, media_ready=_papers(a.loaded), dpi=_dpi(a.dpi),
+                color=_yes(a.color), options=opts, location=a.location, **({"duplex": _yes(a.duplex)} if a.duplex else {}))
     print("Added '%s' as %s, %s." % (p.name, p.id, "using the driver " + p.options["driver"] if p.options.get("driver") else
                                      "speaking " + langs.get(p.language).title))
     print("Print a test page:  printglot test %s" % p.id)
@@ -158,8 +162,8 @@ def c_list(a):
 def c_set(a):
     app = App(a.home, 0)
     f = {k: v for k, v in (("name", a.name), ("uri", a.uri), ("language", a.language), ("media", a.media),
-                           ("dpi", _dpi(a.dpi)), ("color", _yes(a.color)), ("duplex", _yes(a.duplex)),
-                           ("location", a.location)) if v is not None}
+                           ("media_ready", _papers(a.loaded)), ("dpi", _dpi(a.dpi)), ("color", _yes(a.color)),
+                           ("duplex", _yes(a.duplex)), ("location", a.location)) if v is not None}
     if a.option:
         f["options"] = dict(app.store.need(a.id).options, **_options(a.option))
         f["options"] = {k: v for k, v in f["options"].items() if v != ""}
@@ -392,6 +396,7 @@ def parser() -> argparse.ArgumentParser:
     def settings(s):
         s.add_argument("--language", "-l", help="printer language; left out, Printglot asks the printer")
         s.add_argument("--media", "-m", help="usual paper, for example letter, a4, 4x6, roll_80mm")
+        s.add_argument("--loaded", metavar="PAPERS", help="other paper it has loaded, for example legal,4x6. An iPhone offers no other")
         s.add_argument("--dpi", help="resolution, for example 300 or 120x72")
         s.add_argument("--color", choices=["yes", "no"])
         s.add_argument("--duplex", choices=["yes", "no"], help="the printer can print both sides by itself")

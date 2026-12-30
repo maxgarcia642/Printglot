@@ -33,6 +33,9 @@ also comes as a download that needs no Python. Still checked against software on
 - The log says what a phone or computer asked for, such as `Print-Job`, and why it was refused.
 - Printers say what they are good for: documents, envelopes, photos, labels. All but label and receipt printers and plotters said
   "documents" only, and an app for photos may leave such a printer out.
+- An iPhone can choose any paper that is loaded. It offers only what a printer says it has, and Printglot always named one size. Now
+  it also names what the printer reported when it was added, and what you tick in its settings (`printglot set office --loaded 4x6`).
+- A phone or computer that has announced a job has four minutes to send the document, no longer two. A busy phone may need them.
 
 ### Fixed
 
@@ -56,6 +59,7 @@ also comes as a download that needs no Python. Still checked against software on
 - With Python 3.13 on Windows, a folder without a drive letter, such as `file:///prints/`, was refused.
 - On Windows, a job that Netatalk, OpenCBM or another helper refused ended in a fault inside instead of the reason they gave.
 - With Git for Windows, a copy of the source had other line ends, which spoiled the recorded printer data in the tests.
+- The control page did not say that the command for adding a printer to Windows needs PowerShell to run as administrator.
 
 ## [0.4.0] - 2026-12-23
 

@@ -19,7 +19,7 @@ from .. import PRODUCT, langs
 from ..config import Printer
 from ..deviceid import clean
 from ..errors import DocumentError, PrintglotError
-from ..media import SIZES, Media, from_size, lookup
+from ..media import SIZES, Media, from_size, lookup, lookup_all
 from ..page import LONG_EDGE, ONE_SIDED, SHORT_EDGE, JobOptions
 from ..render import JPEG, OCTET, OFFICE_TYPES, PDF, PNG, PWG, TEXT, URF, find_program, sniff
 from ..spool import STOPPED, Job, Spooler
@@ -110,17 +110,12 @@ class Offer:
         self.duplex = lang.two_sided(p) and bool(p.duplex if p.duplex is not None else len(caps.get("sides", [])) > 1)
         self.dpis = self._resolutions(caps)
         self.media = self._media(caps)
-        want = p.media or (caps.get("media_default") if isinstance(caps.get("media_default"), str) else None)
-        names = [m.name for m in self.media]
-        if want:
-            try:
-                want = self._sheet(lookup(want)).name
-            except ValueError:
-                want = None
-        paper = default_paper()
-        self.default = want if want in names else (paper if paper in names else names[0])
-        ready = [m for m in p.media_ready if m in names]
-        self.ready = ready or [self.default]
+        offered = {m.name: m for m in self.media}
+        usual = lookup_all([p.media or caps.get("media_default"), default_paper()])
+        self.default = next((m.name for m in map(self._sheet, usual) if m.name in offered), self.media[0].name)
+        # An iPhone lets people choose only among paper that is loaded, so the usual one always is.
+        loaded = [self.default] + [self._sheet(m).name for m in lookup_all(p.media_ready)]
+        self.ready = [offered[n] for n in dict.fromkeys(loaded)]
         self.formats = [OCTET, PDF, PWG, URF, JPEG, PNG, TEXT]
         if lang.native and lang.native[0] not in self.formats and not lang.id == "pclm":
             self.formats.append(lang.native[0])
@@ -152,13 +147,7 @@ class Offer:
         reported = [m for m in caps.get("media", []) if isinstance(m, str)]
         if reported:
             names = [n for n in reported if not n.startswith(("custom_m", "oe_custom", "om_custom"))][:60] or names
-        if self.printer.media:
-            names.insert(0, self.printer.media)
-        for n in names:
-            try:
-                m = self._sheet(lookup(n))
-            except ValueError:
-                continue
+        for m in map(self._sheet, lookup_all([self.printer.media, *self.printer.media_ready, *names])):
             if m.name not in [x.name for x in out]:
                 out.append(m)
         return out or [SIZES["na_letter_8.5x11in"]]
@@ -653,7 +642,7 @@ class IppService:
         return (3, "none", "Ready.") if p.accepting else (5, "paused", "Not accepting jobs.")
 
     def _config_time(self, p: Printer) -> float:
-        key = (p.name, p.uri, p.language, str(p.dpi), p.color, p.duplex, p.media, str(p.options), p.location)
+        key = (p.name, p.uri, p.language, str(p.dpi), p.color, p.duplex, p.media, str(p.media_ready), str(p.options), p.location)
         old = self.changed.get(p.id)
         if not old or old[0] != key:
             self.changed[p.id] = (key, time.time())
@@ -697,10 +686,11 @@ class IppService:
                    [c.coll("media-size", [c.rng("x-dimension", (small, large)), c.rng("y-dimension", (short, tall))]),
                     *[c.integer("media-%s-margin" % s, v) for s, v in o.margins(default).items()]]),
             c.coll("media-col-default", o.media_col(default)),
-            c.coll("media-col-ready", *[o.media_col(next(m for m in o.media if m.name == n)) for n in o.ready]),
+            # A tray for each size, because one tray with several sizes confuses iPads (OpenPrinting/cups, issue 738).
+            c.coll("media-col-ready", *[o.media_col(m, "auto.%d" % i if i > 1 else "auto") for i, m in enumerate(o.ready, 1)]),
             c.keyword("media-col-supported", "media-bottom-margin", "media-left-margin", "media-right-margin",
                       "media-size", "media-size-name", "media-source", "media-top-margin", "media-type"),
-            c.keyword("media-default", o.default), c.keyword("media-ready", *o.ready),
+            c.keyword("media-default", o.default), c.keyword("media-ready", *[m.name for m in o.ready]),
             c.coll("media-size-supported",
                    *[[c.integer("x-dimension", m.width), c.integer("y-dimension", m.height)] for m in o.media],
                    [c.rng("x-dimension", (small, large)), c.rng("y-dimension", (short, tall))]),
@@ -709,7 +699,7 @@ class IppService:
             c.keyword("multiple-document-handling-default", "separate-documents-collated-copies"),
             c.keyword("multiple-document-handling-supported", "separate-documents-collated-copies",
                       "separate-documents-uncollated-copies"),
-            c.boolean("multiple-document-jobs-supported", False), c.integer("multiple-operation-time-out", 120),
+            c.boolean("multiple-document-jobs-supported", False), c.integer("multiple-operation-time-out", self.spooler.FORGOTTEN),
             c.keyword("multiple-operation-time-out-action", "abort-job"), c.language("natural-language-configured", "en"),
             c.enum("operations-supported", *OPERATIONS),
             c.enum("orientation-requested-default", 3), c.enum("orientation-requested-supported", 3, 4, 5, 6),

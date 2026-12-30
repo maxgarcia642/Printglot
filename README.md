@@ -87,7 +87,8 @@ printglot print report.pdf --printer office --sides 2 --copies 3
 
 The phone has to be on the same network as the computer that runs Printglot.
 
-- **iPhone and iPad:** open a photo or document, tap Share, then Print. Your printers are listed like any AirPrint printer.
+- **iPhone and iPad:** open a photo or document, tap Share, then Print. Your printers are listed like any AirPrint printer. It
+  offers only paper that is loaded. Printglot names the usual paper, and what else you tick in the printer's settings.
 - **Android:** choose Print from the app's menu. The print service that is part of Android finds them.
 - **Any phone, with nothing to set up:** every printer on the control page has a QR code, and prints it as a sign to hang beside the
   printer. Whoever scans it gets a page that prints photos and documents from the browser, and shows how the job is doing.
@@ -99,7 +100,7 @@ This printer works with Macs and iPhones because it speaks AirPrint, so that is 
 1. Connect the printer to Wi-Fi from its own screen, and install Printglot on the PC.
 2. On the control page choose **Add a printer**. It should show up as an OfficeJet 5740 that takes Apple Raster.
 3. Print a test page. If that works, the printer side is done: any file can be printed from the control page.
-4. To print from Windows apps, open PowerShell and run the command that the page shows, which looks like this:
+4. To print from Windows apps, open PowerShell as administrator and run the command that the page shows, which looks like this:
 
 ```powershell
 Add-Printer -IppURL "http://localhost:8631/ipp/print/officejet"
@@ -165,7 +166,7 @@ wait outlive a restart or a crash. One that may already have reached the printer
 - **Connections your computer has no port for.** Printers on SCSI, twinax or NetWare need a converter first, and so do LocalTalk's
   round plugs. Printers on the bus of an Atari or Sinclair home computer cannot be reached. Commodore's can, with a USB adapter.
 - **Scanning, faxing, ink levels and cleaning.** This is a print driver only.
-- **Windows protected print mode.** Microsoft says this optional mode supports only Mopria certified printers, and
+- **Windows protected print mode.** Microsoft made this optional mode for Mopria certified printers, and
   Printglot is not certified. Leave it off (Settings, Bluetooth & devices, Printers & scanners), or print from the
   control page, which does not depend on it.
 - **Certified logos.** It follows the public standards but has no AirPrint, Mopria or IPP Everywhere certificate.

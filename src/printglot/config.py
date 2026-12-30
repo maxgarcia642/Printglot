@@ -48,7 +48,7 @@ class Printer:
     color: Optional[bool] = None      # None: the language's usual choice
     duplex: Optional[bool] = None
     media: Optional[str] = None       # default paper
-    media_ready: List[str] = field(default_factory=list)
+    media_ready: List[str] = field(default_factory=list)  # other paper that is loaded
     options: Dict[str, Any] = field(default_factory=dict)
     caps: Dict[str, Any] = field(default_factory=dict)   # what the printer reported about itself
     uuid: str = field(default_factory=lambda: str(_uuid.uuid4()))
@@ -99,11 +99,11 @@ class Printer:
         self.tidy()
         if self.language not in langs.LANGUAGES:
             raise PrintglotError("Unknown printer language: %s" % self.language[:40])
-        if self.media:
-            try:
-                self.media = lookup(self.media).name
-            except ValueError as e:
-                raise PrintglotError(str(e))
+        try:
+            self.media = self.media and lookup(self.media).name
+            self.media_ready = [lookup(n).name for n in self.media_ready]
+        except ValueError as e:
+            raise PrintglotError(str(e))
         from .transports import open_transport
         open_transport(self.uri)      # raises if the address makes no sense
         return self

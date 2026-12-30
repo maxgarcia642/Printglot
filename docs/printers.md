@@ -306,6 +306,7 @@ printglot identify ipp://192.168.1.20/ipp/print
 |---|---|
 | Pages of symbols or letters | The wrong language. Look in the manual under "emulation", then run `printglot set office --language escp2` |
 | Nothing prints, no error | Some printers wait for a paper size they do not have. Set `--media` to what is loaded |
+| An iPhone does not offer the paper you want | It offers only what is loaded. Tick it in the printer's settings, or run `printglot set office --loaded 4x6` |
 | The right half is missing | The resolution is too high. Try `printglot set office --dpi 150` |
 | "Not answering" on a network printer | Its address changed. Give it a fixed one in the router, or use its name |
 | A pocket printer is not found | Switch it on, close its phone app, and stay within a few meters. It hides while something else is connected |

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Optional
+from typing import Iterable, List, Optional
 
 
 @dataclass(frozen=True)
@@ -147,6 +147,17 @@ def lookup(name: str) -> Media:
         unit = {"in": 2540.0, '"': 2540.0, "cm": 1000.0, "mm": 100.0, None: 2540.0}[m.group(3)]
         return from_size(float(m.group(1)) * unit, float(m.group(2)) * unit)
     raise ValueError("unknown paper size: %s" % name)
+
+
+def lookup_all(names: Iterable) -> List[Media]:
+    """The sizes these names stand for.  Those that stand for none are left out."""
+    out = []
+    for n in names:
+        try:
+            out.append(lookup(n))
+        except ValueError:
+            pass
+    return out
 
 
 def _whole(v) -> int:

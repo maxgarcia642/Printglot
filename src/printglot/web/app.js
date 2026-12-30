@@ -180,7 +180,7 @@ function steps(which, p) {
   const find = "Choose " + p.name + " when it shows up.";
   return {
     win32: [["Open Settings, then Bluetooth & devices, then Printers & scanners."], ["Choose Add device. ", find],
-      ["If it does not show up, open PowerShell and run this:", copyable('Add-Printer -IppURL "' + address.replace(/^ipp/, "http") + '"')]],
+      ["If it does not show up, open PowerShell as administrator and run this:", copyable('Add-Printer -IppURL "' + address.replace(/^ipp/, "http") + '"')]],
     darwin: [["Open System Settings, then Printers & Scanners."], ["Choose Add Printer, Scanner, or Fax. ", find],
       ["If it does not show up, open the IP tab. Enter ", h("code", {}, m[2] || ""), " as the address, choose AirPrint or IPP as the protocol, and enter ",
         h("code", {}, m[3] || ""), " as the queue."]],
@@ -340,10 +340,13 @@ async function openSettings(p) {
         text("Name", "s-name", p.name, { required: true, maxlength: "60" }), text("Location", "s-location", p.location, { maxlength: "100" }),
         h("div", { class: "wide" }, text("Address", "s-uri", p.uri, { required: true, spellcheck: "false" })),
         h("div", { class: "field" }, h("label", { for: "s-language" }, "Language"), lang),
-        pick("Paper", "s-media", [["", "Usual"], ...p.media_choices], p.media || ""),
+        pick("Usual paper", "s-media", [["", "Work it out"], ...p.media_choices], p.media || ""),
         pick("Prints on both sides", "s-duplex", AUTO, p.duplex === null ? "" : String(p.duplex)),
         pick("Prints in color", "s-color", AUTO, p.color === null ? "" : String(p.color)),
         text("Dots per inch", "s-dpi", Array.isArray(p.dpi) ? p.dpi[0] : p.dpi, { type: "number", min: "60", max: "2400" }, "Leave blank for the usual value."),
+        h("div", { class: "wide" }, h("div", { class: "field" }, h("span", { class: "label", id: "papers" }, "Other paper that is loaded. An iPhone offers only this and the usual paper.")),
+          h("div", { class: "papers", role: "group", "aria-labelledby": "papers" },
+            p.media_choices.filter(([name]) => name !== p.media_default).map(([name, called]) => tick(called, "r-" + name, p.media_ready.includes(name))))),
         ...Object.entries(p.option_help).filter(([k]) => !OWNER_ONLY.includes(k)).map(([k, help]) => text(k === "pjl" ? "PJL" : k[0].toUpperCase() + k.slice(1).replaceAll("_", " "), "o-" + k, p.options[k], {}, help))),
       tick("Other devices can print to it", "s-shared", p.shared), tick("Takes new jobs", "s-accepting", p.accepting),
       h("p", { class: "wrong", id: "wrong", role: "alert" }),
@@ -358,7 +361,8 @@ async function save(p) {
   for (const k of Object.keys(p.option_help)) if (!OWNER_ONLY.includes(k)) { if (v("o-" + k)) options[k] = v("o-" + k); else delete options[k]; }
   const next = { name: v("s-name"), location: v("s-location"), uri: v("s-uri"), language: v("s-language"), media: v("s-media") || null,
     duplex: tri("s-duplex"), color: tri("s-color"), dpi: v("s-dpi") ? Number(v("s-dpi")) : null, options,
-    shared: $("#s-shared").checked, accepting: $("#s-accepting").checked };
+    shared: $("#s-shared").checked, accepting: $("#s-accepting").checked,
+    media_ready: p.media_choices.map(([name]) => name).filter((name) => document.getElementById("r-" + name)?.checked) };
   const changed = Object.fromEntries(Object.entries(next).filter(([k, x]) => JSON.stringify(x) !== JSON.stringify(p[k])));
   try {
     if (Object.keys(changed).length) await call("PUT", "printers/" + encodeURIComponent(p.id), JSON.stringify(changed));
