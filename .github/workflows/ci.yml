@@ -40,10 +40,20 @@ jobs:
         if: runner.os == 'macOS'
         continue-on-error: true
         run: |
-          cp -R src "$RUNNER_TEMP/old"
-          sed -i '' 's/^\( *\)_see_out(fd, ctx)$/\1termios.tcdrain(fd)/' "$RUNNER_TEMP/old/printglot/transports/ports.py"
-          diff src/printglot/transports/ports.py "$RUNNER_TEMP/old/printglot/transports/ports.py" || true
-          PYTHONPATH="$RUNNER_TEMP/old" perl -e 'alarm 60; exec @ARGV' python -m pytest -q -p no:cacheprovider -o faulthandler_timeout=15 tests/test_patience.py -k "serial and goes_on"
+          mkdir "$RUNNER_TEMP/old" && cp -R src tests pyproject.toml "$RUNNER_TEMP/old" && cd "$RUNNER_TEMP/old"
+          sed -i '' 's/^\( *\)_see_out(fd, ctx)$/\1termios.tcdrain(fd)/' src/printglot/transports/ports.py
+          diff "$GITHUB_WORKSPACE/src/printglot/transports/ports.py" src/printglot/transports/ports.py || true
+          cat > again.py <<'EOF'
+          import faulthandler, sys
+          sys.path[:0] = ["src", "tests"]
+          import test_service
+          for n in range(1000):
+              faulthandler.dump_traceback_later(20, exit=True)
+              print(n, end=" ", flush=True)
+              test_service.test_serial_connection(lambda *a: None)
+          EOF
+          python again.py || echo "=> it hung"
+          perl -e 'alarm 60; exec @ARGV' python -m pytest -q -p no:cacheprovider -o faulthandler_timeout=15 tests/test_patience.py -k "serial and goes_on"
       - run: python -m pytest -q -rs --write-evidence evidence-${{ matrix.os }}-${{ matrix.python }}.json
         env:
           WINDOWS_BENCH: "1"
