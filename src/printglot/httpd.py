@@ -87,6 +87,10 @@ class Handler(BaseHTTPRequestHandler):
     sys_version = ""
     timeout = 300
     app = None                                       # set by make_server
+    asked = "-"                                      # what a print request was about, for the log
+
+    def log_request(self, code="-", size="-"):
+        super().log_request(code, self.asked)
 
     def log_message(self, fmt, *args):
         self.app.log("%s %s" % (self.address_string(), fmt % args))
@@ -177,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._api("POST", path)
         if path.startswith("/pickup/"):
             return self._pickup("POST", path)
-        body = _Body(self)
+        body, asked = _Body(self), []
         try:
             if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/ipp":
                 return self._refuse(body, 415, "This address only takes print jobs.")
@@ -189,13 +193,15 @@ class Handler(BaseHTTPRequestHandler):
             # this computer are held to the names the service really has.
             if self._local() and not self._host_ok():
                 return self._refuse(body, 421, "Use the printer address that %s shows." % PRODUCT)
-            out = self.app.service.handle(path, body, self._named())
+            out = self.app.service.handle(path, body, self._named(), asked.append)
             if not body.drain():
                 self.close_connection = True
         except (ConnectionError, socket.timeout, OSError):
             self.close_connection = True
             return
+        self.asked = " ".join(asked) or "-"
         self.send_response(200)
+        self.asked = "-"                             # the next request on this connection may be another kind
         self.send_header("Content-Type", "application/ipp")
         self.send_header("Content-Length", str(len(out)))
         self.send_header("Cache-Control", "no-cache")

@@ -11,11 +11,11 @@ import textwrap
 import threading
 from typing import Any
 
-from . import PRODUCT, __version__, doctor, firmware, langs
+from . import PRODUCT, __version__, doctor, firmware, langs, mdns
 from .app import PORT, App, page_ranges
 from .config import Store
 from .discovery import discover, identify, probe
-from .errors import PrintglotError
+from .errors import REFUSED, PrintglotError
 from .guide import find
 from .langs import external
 from .page import LONG_EDGE, ONE_SIDED, SHORT_EDGE, JobOptions
@@ -114,10 +114,11 @@ def c_discover(a):
     if a.json:
         print(json.dumps(found, indent=2))
         return
-    if not found:
+    if mdns.refused:
+        print(REFUSED)
+    elif not found:
         print("Nothing found. Check that the printer is on and on the same network, or give its address: "
               "printglot discover --host 192.168.1.20")
-        return
     for n, e in enumerate(found, 1):
         print("%d. %s   (%s)" % (n, e["name"], e["source"]))
         print("   %s" % e["uri"])

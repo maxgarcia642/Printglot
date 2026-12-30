@@ -20,7 +20,7 @@ from . import PRODUCT, __version__, guide, langs, mdns, qr
 from .config import Printer, Store
 from .deviceid import clean
 from .discovery import discover, identify, probe, recognize
-from .errors import PrintglotError
+from .errors import REFUSED, PrintglotError
 from .guide import find
 from .httpd import make_server
 from .intake import Folder, parse_port_map, start_lpd, start_raw
@@ -137,8 +137,11 @@ class App:
 
     def _watch(self):
         """Announce printers that were added or changed from the command line."""
-        last = None
+        last, refused = None, False
         while not self._stopping.wait(2):
+            if mdns.refused != refused:
+                refused = mdns.refused
+                self.log(REFUSED if refused else "macOS lets Printglot use the local network now.")
             try:
                 now = [(p.id, p.name, p.uri, p.shared) for p in self.store.all()] + [repr(sorted(self.settings.items(), key=str))]
                 if last is not None and now != last:
@@ -278,6 +281,7 @@ class App:
         host = self._shown_host()
         return {"product": PRODUCT, "version": __version__, "shared": self.share, "port": self.port,
                 "bonjour": bool(self.responder), "addresses": mdns.local_addresses(), "platform": sys.platform,
+                "trouble": REFUSED if mdns.refused else "",
                 "printers": [self.view(p, host) for p in self.store.all()],
                 "jobs": [j.as_dict() for j in reversed(self.spooler.jobs())][:50], "now": time.time()}
 

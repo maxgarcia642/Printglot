@@ -32,8 +32,9 @@ INTERNAL, NO_OPERATION, NO_VERSION, TEMPORARY, NOT_ACCEPTING, NO_MULTIPLE = 0x05
 
 PRINT_JOB, VALIDATE_JOB, CREATE_JOB, SEND_DOCUMENT, CANCEL_JOB, GET_JOB, GET_JOBS, GET_PRINTER, CANCEL_MY_JOBS, \
     CLOSE_JOB, IDENTIFY = 0x02, 0x04, 0x05, 0x06, 0x08, 0x09, 0x0A, 0x0B, 0x39, 0x3B, 0x3C
-OPERATIONS = (PRINT_JOB, VALIDATE_JOB, CREATE_JOB, SEND_DOCUMENT, CANCEL_JOB, GET_JOB, GET_JOBS, GET_PRINTER,
-              CANCEL_MY_JOBS, CLOSE_JOB, IDENTIFY)
+OPERATIONS = {PRINT_JOB: "Print-Job", VALIDATE_JOB: "Validate-Job", CREATE_JOB: "Create-Job", SEND_DOCUMENT: "Send-Document",
+              CANCEL_JOB: "Cancel-Job", GET_JOB: "Get-Job-Attributes", GET_JOBS: "Get-Jobs", GET_PRINTER: "Get-Printer-Attributes",
+              CANCEL_MY_JOBS: "Cancel-My-Jobs", CLOSE_JOB: "Close-Job", IDENTIFY: "Identify-Printer"}
 
 COMMON_MEDIA = ("na_letter_8.5x11in", "na_legal_8.5x14in", "na_executive_7.25x10.5in", "na_invoice_5.5x8.5in",
                 "iso_a4_210x297mm", "iso_a5_148x210mm", "iso_a6_105x148mm", "jis_b5_182x257mm",
@@ -179,12 +180,12 @@ class Offer:
                 c.keyword("media-source", source), c.keyword("media-type", self.media_types[0])]
 
     @property
-    def media_types(self) -> Tuple[str, ...]:
+    def media_types(self) -> List[str]:
         if self.lang.group == "Label":
-            return ("labels",)
+            return ["labels"]
         if self.lang.group == "Receipt":
-            return ("continuous", "stationery")
-        return MEDIA_TYPES
+            return ["continuous", "stationery"]
+        return list(MEDIA_TYPES)
 
     @property
     def urf(self) -> List[str]:
@@ -214,11 +215,14 @@ class IppService:
         self._here = threading.local()       # the name each client used for us; requests run side by side
 
     # ------------------------------------------------------------ entry point
-    def handle(self, path: str, body: BinaryIO, host: str, user_hint: str = "") -> bytes:
+    def handle(self, path: str, body: BinaryIO, host: str, tell: Callable[[str], None] = lambda text: None) -> bytes:
+        """The answer to one request.  `tell` hears what was asked for, and why if it was refused."""
         try:
             req = c.read(body)
         except c.IppError:
+            tell("not an IPP message")
             return self._reply(c.Message(BAD_REQUEST, 1, (2, 0)), "This is not a valid IPP message.").encode()
+        asked = OPERATIONS.get(req.code, "operation 0x%04x" % req.code)
         version = req.version if req.version in ((1, 1), (2, 0)) else (2, 0)
         out = c.Message(OK, req.request_id, version)
         self._here.host = host
@@ -229,7 +233,7 @@ class IppService:
                 if ignored:
                     out.code = OK_IGNORED
                     groups = [c.Group(c.UNSUPPORTED, _echo(ignored))] + groups
-                self._reply(out, "successful-ok")
+                self._reply(out, "ignored: " + ", ".join(a.name for a in ignored) if ignored else "successful-ok")
                 out.groups += groups
             except Reply as r:
                 out.code = r.status
@@ -239,6 +243,7 @@ class IppService:
             except PrintglotError as e:
                 out.code = NOT_ACCEPTING if "not accepting" in str(e) else TEMPORARY if "disk" in str(e) else INTERNAL
                 self._reply(out, str(e))
+            tell(asked if out.code == OK else "%s (0x%04x, %s)" % (asked, out.code, out.groups[0].get("status-message")))
             return out.encode()
         except (ConnectionError, TimeoutError, socket.timeout):
             raise                            # the sender went away; the web server closes the connection
@@ -253,7 +258,7 @@ class IppService:
     def _reply(m: c.Message, text: str) -> c.Message:
         m.groups.insert(0, c.Group(c.OPERATION, [
             c.charset("attributes-charset", "utf-8"), c.language("attributes-natural-language", "en"),
-            c.text("status-message", text or "error")]))
+            c.text("status-message", (text or "error")[:255])]))
         return m
 
     def _dispatch(self, path, req, body) -> List[c.Group]:

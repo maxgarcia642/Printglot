@@ -1,4 +1,5 @@
 """The service as a whole: IPP, the queue, connections, other ways in, discovery and safety."""
+import errno
 import glob
 import gzip
 import http.client
@@ -137,6 +138,10 @@ def test_ipp_refuses_what_it_should(app, tmp_path, sample):
     strict = c.boolean("ipp-attribute-fidelity", True)
     assert ipp(app, p.id, 2, fmt, strict, job=[c.integer("copies", 5000)], data=pdf).code == 0x040B
     assert not os.path.exists(out)
+    assert ipp(app, p.id, 4, fmt, job=[c.integer("copies", 5000)]).code == 0x0001 and ipp(app, p.id, 0x0B).code == 0      # only told
+    log = [line.split(" 200 ")[1] for line in app.lines if " 200 " in line]             # the log says what was asked for, and why not
+    assert log[3:5] == ["Get-Printer-Attributes (0x0406, There is no printer at that address.)", "operation 0x4001 (0x0501, That operation is not supported.)"]
+    assert log[-2:] == ["Validate-Job (0x0001, ignored: copies)", "Get-Printer-Attributes"]
 
 
 def test_color_printer_does_not_default_to_gray(app, tmp_path):
@@ -582,12 +587,48 @@ def test_bonjour_announcement(tmp_path, evidence):
         found = [f for f in mdns.browse(("_universal._sub._ipp._tcp",), 3.0) if f.instance == name]
         if not found:
             found = [f for f in mdns.browse(("_ipp._tcp",), 3.0) if f.instance == name]
+        if mdns.refused and os.getuid():             # root needs nobody's permission
+            assert not found and a.state()["trouble"]
+            pytest.skip("macOS does not let this program use the local network")
         assert found and found[0].port == a.port and "SRGB24" in found[0].txt["urf"]
         assert found[0].txt["rp"] == "ipp/print/" + a.store.all()[0].id
     finally:
         a.stop()
     if shutil.which("avahi-browse"):
         evidence("bonjour", "this program's own browser", "found, with the AirPrint details", False)
+
+
+def test_macos_keeps_a_program_off_the_network(app, monkeypatch, capsys):
+    class Line:
+        """A socket, and what happens to a packet."""
+        def __init__(self, problem=0):
+            self.problem = problem
+
+        def setsockopt(self, *a):
+            pass
+
+        def sendto(self, packet, to):
+            if self.problem:
+                raise OSError(self.problem, "no")
+    send = lambda *lines: mdns._send(b"", ("224.0.0.251", 5353), lines) or mdns.refused
+    no_route, full = Line(errno.EHOSTUNREACH), Line(errno.ENOBUFS)
+    monkeypatch.setattr(mdns, "refused", False)
+    with monkeypatch.context() as m:
+        m.setattr(sys, "platform", "linux")
+        assert not send((no_route, "192.168.1.5"))                      # there it means what it says
+        m.setattr(sys, "platform", "darwin")
+        assert send((no_route, "192.168.1.5"), (no_route, "10.0.0.5"))
+        assert not send((no_route, "192.168.1.5"), (Line(), "10.0.0.5"))      # one way out is enough
+        assert not send((full, "192.168.1.5")) and not send((no_route, "0.0.0.0")) and not send()      # another problem, or no network at all
+        assert send((Line(errno.EPERM), "192.168.1.5"))
+    assert "Local Network" in app.state()["trouble"]
+    monkeypatch.setattr(cli, "discover", lambda seconds: [])
+    cli.main(["discover"])
+    assert "Local Network" in capsys.readouterr().out
+    mdns.refused = False
+    assert app.state()["trouble"] == ""
+    cli.main(["discover"])
+    assert "Nothing found" in capsys.readouterr().out
 
 
 def test_snmp_against_a_real_agent(tmp_path, evidence):

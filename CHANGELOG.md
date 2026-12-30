@@ -30,6 +30,7 @@ also comes as a download that needs no Python. Still checked against software on
 - USB on a Mac no longer needs Homebrew. The part called `libusb-package` brings what was missing. On Macs with Apple processors,
   Python from python.org did not find Homebrew's copy at all.
 - Of the 6,023 models in the OpenPrinting database, 5,582 now take a language Printglot writes. It was 5,494.
+- The log says what a phone or computer asked for, such as `Print-Job`, and why it was refused.
 
 ### Fixed
 
@@ -42,11 +43,12 @@ also comes as a download that needs no Python. Still checked against software on
 - On a Mac whose network could not look up the Mac's own name, the control page and every print job waited, for up to a minute and a
   half each. Printglot asks the system for its addresses now, and no longer the network.
 - On Linux and a Mac with a VPN, the control page could show the VPN's address, which a phone at home cannot reach.
-- The command for adding a printer to Windows had an `ipp://` address, which `Add-Printer` refuses. It is `http://` now.
+- The command for adding a printer to Windows names an `http://` address now, no longer `ipp://`.
 - The borrowed-driver route could choose a driver whose programs are not installed, though another one would have worked. When a
   borrowed driver fails, the message now says why.
 - Since macOS 15, a Mac asks before a program may use the local network. The installer, `printglot doctor` and the message about a
-  printer that does not answer now say so.
+  printer that does not answer now say so. While the Mac says no, the control page and `printglot discover` say that too, and once it
+  is allowed, phones find the printers within seconds.
 - 39 of Brother's small lasers were said to take PCL 6, though they name only Brother's own format. Printglot now borrows brlaser
   for them, or sends PCL 5 where people report that it prints.
 - With Python 3.13 on Windows, a folder without a drive letter, such as `file:///prints/`, was refused.

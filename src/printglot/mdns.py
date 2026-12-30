@@ -7,6 +7,7 @@ from any responder the operating system runs, and it can answer for the
 from __future__ import annotations
 
 import ctypes
+import errno
 import select
 import socket
 import struct
@@ -167,6 +168,30 @@ def local_addresses() -> List[str]:
     return [ip for ip in dict.fromkeys(ordered) if not ip.startswith(("127.", "0.", "169.254."))]
 
 
+# ---------------------------------------------------------------- sending to everyone
+
+ANY_ADDRESS = "0.0.0.0"
+refused = False                                  # does macOS keep this program off the local network?
+
+
+def _send(packet: bytes, to: Tuple[str, int], ways: Iterable[Tuple[socket.socket, str]]):
+    """Multicast a packet through each of these sockets, from the address of this computer that is given with it.
+
+    Since macOS 15 a program that starts at login needs the user's permission for the local network.  Without it no
+    packet gets out, and the reason given is "No route to host".  Nobody would guess that, so `refused` remembers it.
+    """
+    global refused
+    kept = []
+    for s, ip in ways:
+        try:
+            s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
+            s.sendto(packet, to)
+            kept.append(False)
+        except OSError as e:
+            kept.append(sys.platform == "darwin" and ip != ANY_ADDRESS and e.errno in (errno.EHOSTUNREACH, errno.EPERM))
+    refused = bool(kept) and all(kept)
+
+
 # ---------------------------------------------------------------- announcing
 
 @dataclass
@@ -220,7 +245,7 @@ class Responder:
         self._thread.start()
 
     def _join(self):
-        for ip in self.addresses() or ["0.0.0.0"]:
+        for ip in self.addresses() or [ANY_ADDRESS]:
             if ip in self._joined:
                 continue
             try:
@@ -277,13 +302,7 @@ class Responder:
         return rec
 
     def _multicast(self, packet: bytes):
-        for ip in list(self._joined) or [None]:
-            try:
-                if ip:
-                    self._sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
-                self._sock.sendto(packet, (self.group, self.port))
-            except OSError:
-                pass
+        _send(packet, (self.group, self.port), [(self._sock, ip) for ip in list(self._joined) or [ANY_ADDRESS]])
 
     def _run(self):
         check = time.monotonic() + 15
@@ -297,7 +316,7 @@ class Responder:
                 check = now + 15
                 before = set(self._joined)
                 self._join()                       # Wi-Fi came up or the address changed
-                if self._joined != before and self.services:
+                if (self._joined != before or refused) and self.services:
                     self._multicast(self._answers(self.services))
             if not r:
                 continue
@@ -371,14 +390,13 @@ PRINTER_TYPES = ("_ipp._tcp", "_ipps._tcp", "_pdl-datastream._tcp", "_printer._t
 def browse(types: Iterable[str] = PRINTER_TYPES, seconds: float = 3.0, port: int = PORT, group: str = GROUP,
            addresses: Optional[List[str]] = None) -> List[Found]:
     """Ask the local network for services and collect the answers."""
-    socks = []
-    for ip in (addresses if addresses is not None else local_addresses()) or ["0.0.0.0"]:
+    socks: Dict[socket.socket, str] = {}
+    for ip in (addresses if addresses is not None else local_addresses()) or [ANY_ADDRESS]:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
             s.bind((ip, 0))
-            s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
             s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 255)
-            socks.append(s)
+            socks[s] = ip
         except OSError:
             s.close()
     want = {split(t) + (b"local",): t for t in types}
@@ -390,18 +408,14 @@ def browse(types: Iterable[str] = PRINTER_TYPES, seconds: float = 3.0, port: int
 
     def ask(questions):
         q = b"".join(pack_name(n) + struct.pack(">HH", t, 1) for n, t in questions)
-        for s in socks:
-            try:
-                s.sendto(struct.pack(">6H", 0x5047, 0, len(questions), 0, 0, 0) + q, (group, port))
-            except OSError:
-                pass
+        _send(struct.pack(">6H", 0x5047, 0, len(questions), 0, 0, 0) + q, (group, port), socks.items())
 
     try:
         while time.monotonic() - start < seconds and socks:
             if ask_at and time.monotonic() - start >= ask_at[0]:
                 ask_at.pop(0)
                 ask([(n, PTR) for n in want])
-            r, _, _ = select.select(socks, [], [], 0.1)
+            r, _, _ = select.select(list(socks), [], [], 0.1)
             for s in r:
                 try:
                     _, flags, _, records = parse_packet(s.recvfrom(MAX_PACKET)[0])

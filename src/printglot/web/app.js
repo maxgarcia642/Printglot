@@ -137,7 +137,7 @@ async function saveFile() {
 
 /** Print something that Printglot draws itself. */
 async function order(what, done) {
-  try { await call("POST", what + "/" + encodeURIComponent(current().id)); say(done); refresh(); } catch (e) { say(e.message); }
+  try { await call("POST", what + "/" + encodeURIComponent(current().id)); say(done); await refresh(); } catch (e) { say(e.message); }
 }
 
 // ------------------------------------------------------------ jobs
@@ -162,7 +162,7 @@ function drawJobs() {
 
 async function stopJob(j) {
   try { await call("POST", "jobs/" + j.id + "/cancel"); } catch (e) { say(e.message); }
-  refresh();
+  await refresh();
 }
 
 // ------------------------------------------------------------ printing from other devices
@@ -252,7 +252,7 @@ async function openAdd() {
   dialog(h("h2", { id: "dialog-title" }, "Add a printer"),
     h("p", { id: "looking", role: "status" }, "Looking on USB, on this network and in this computer's own list."), list,
     h("h3", {}, "Not listed?"),
-    h("form", { class: "row", onsubmit: (e) => { e.preventDefault(); lookUp(list); } },
+    h("form", { class: "row", onsubmit: (e) => { e.preventDefault(); void lookUp(list); } },
       h("div", { class: "field" }, h("label", { for: "where" }, "The printer's name or address"),
         h("input", { id: "where", placeholder: "192.168.1.20 or usb://HP/LaserJet", autocomplete: "off", spellcheck: "false" })),
       h("button", {}, "Look there")),
@@ -268,8 +268,10 @@ async function openAdd() {
   try {
     const found = await call("GET", "discover");
     list.append(...found.map(candidate));
-    $("#looking").textContent = found.length ? "These answered. Choose yours." :
-      "Nothing answered. Check that the printer is on, and connected by USB or to the same network. You can also enter its address.";
+    await refresh();                               // only now does Printglot know if macOS lets it look around
+    $("#looking").textContent = [found.length ? "These answered. Choose yours." : !state.trouble &&
+      "Nothing answered. Check that the printer is on, and connected by USB or to the same network. You can also enter its address.", state.trouble]
+      .filter(Boolean).join(" ");
   } catch (e) { $("#looking").textContent = e.message; }
 }
 
@@ -333,7 +335,7 @@ async function openSettings(p) {
   if (p.language === "ppd") lang.append(h("option", { value: "ppd" }, p.language_title));
   lang.value = p.language;
   dialog(h("h2", { id: "dialog-title" }, "Settings for " + p.name),
-    h("form", { onsubmit: (e) => { e.preventDefault(); save(p); } },
+    h("form", { onsubmit: (e) => { e.preventDefault(); void save(p); } },
       h("div", { class: "form" },
         text("Name", "s-name", p.name, { required: true, maxlength: "60" }), text("Location", "s-location", p.location, { maxlength: "100" }),
         h("div", { class: "wide" }, text("Address", "s-uri", p.uri, { required: true, spellcheck: "false" })),
@@ -378,17 +380,20 @@ function askRemove(p) {
 
 // ------------------------------------------------------------ keeping up to date
 
+/** What is wrong with the whole of Printglot, at the top of the page. */
+function warn(text) {
+  if ($("#offline").textContent !== text) $("#offline").textContent = text;
+  $("#offline").hidden = !text;
+}
+
 let timer;
 async function refresh() {
   clearTimeout(timer);
   try {
     state = await call("GET", "state");
-    $("#offline").hidden = true;
+    warn(state.trouble);
     draw();
-  } catch (e) {
-    $("#offline").textContent = e.message;
-    $("#offline").hidden = false;
-  }
+  } catch (e) { warn(e.message); }
   const busy = state && state.jobs.some((j) => ["waiting", "receiving", "printing", "stopped"].includes(j.state));
   if (!document.hidden) timer = setTimeout(refresh, busy ? 800 : 3000);
 }
@@ -408,7 +413,7 @@ function draw() {
 }
 
 window.addEventListener("hashchange", () => { if (state) { draw(); $("#main").focus({ preventScroll: true }); } });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
 $("#open-add").addEventListener("click", openAdd);
 
 // A document can be dropped anywhere on the page.
@@ -416,4 +421,4 @@ window.addEventListener("dragover", (e) => { e.preventDefault(); if ($("#sheet")
 window.addEventListener("dragleave", (e) => { if (!e.relatedTarget && $("#sheet")) $("#sheet").classList.remove("over"); });
 window.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files.length) take(e.dataTransfer.files); });
 
-refresh();
+void refresh();
