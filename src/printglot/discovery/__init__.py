@@ -64,9 +64,12 @@ def recognize(did: Dict[str, str]) -> Dict[str, Any]:
     known = guide.lookup(name) if name else None
     if not known:
         return out
-    private = not said and any(c in HOST_BASED for c in commands(did))
+    hosted = any(c in HOST_BASED for c in commands(did))
+    private = not said and hosted
     unsure = (None, "pcl3", "pcl5") + (("pclm", "urf", "pwg") if known.known else ())
-    if known.brand == "HP" and known.language in ("pcl3", "pcl3gui2") and said in unsure and not private:
+    if hosted and known.driver and said in (None, "pclm", "urf", "pwg") and external.driver_for(name):
+        out["language"] = None                            # on a cable, a driver made for it is surer than a format meant for networks
+    elif known.brand == "HP" and known.language in ("pcl3", "pcl3gui2") and said in unsure and not private:
         # HP's inkjets call their language plain "PCL", but they mean PCL 3.  Many also list formats meant for
         # printing over a network; on a cable, what HP's own driver sends is the safer choice.
         out.update(language=known.language, why="HP's own driver uses this language for this family")

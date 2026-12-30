@@ -114,15 +114,15 @@ close to that, and of HPLIP's plug-in, as `hp_laserjet_1020.fw.gz`. Either will 
 For the others, if a driver for the exact model is installed, Printglot uses it by itself:
 
 ```sh
-printglot add "Little laser" usb://Brother/HL-2140
+printglot add "Little laser" usb://Brother/HL-L2300D
 printglot add "Photos" usb://Canon/MG3600%20series --model "Canon PIXMA MG3620"
 ```
 
 To choose one yourself, search the drivers on this computer first:
 
 ```sh
-printglot drivers HL-2140
-printglot add "Little laser" usb://Brother/HL-2140 --language ppd --option driver="drv:///brlaser.drv/br2140.ppd"
+printglot drivers HL-L2300D
+printglot add "Little laser" usb://Brother/HL-L2300D --language ppd --option driver="drv:///brlaser.drv/brl2300d.ppd"
 ```
 
 On Debian and Ubuntu, `sudo apt install printer-driver-all hplip` brings most of these drivers. On Windows, install the

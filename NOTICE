@@ -71,6 +71,12 @@ Gutenprint (GPL v2 or later) runs as a separate program in the tests, to compare
 Datamax output. The OpenPrinting database (GPL v2) is read by scripts/make_brands.py
 from a copy you fetch yourself. Only totals per brand are kept, in docs/brands.json.
 
+brlaser, https://github.com/Owl-Maintain/brlaser
+------------------------------------------------
+Its list of printers (GPL v2 or later) says what each of Brother's small lasers tells about itself. Which of them take PCL
+and which only Brother's own format, in src/printglot/guide.py, follows from that, and from what people report in the
+OpenPrinting database. Nothing was copied.
+
 Notes on printers whose makers publish nothing
 ----------------------------------------------
 The formats of the pocket printers, and of some label makers, were learned from what other people found out and wrote
@@ -117,7 +123,7 @@ starter and the libraries these need. Their licenses lie in the folder "licenses
 Started as separate programs when they are present
 --------------------------------------------------
 Ghostscript, LibreOffice, Samba's smbclient, the drivers and filters of CUPS, and
-printer drivers that somebody else wrote, such as Gutenprint, foo2zjs and SpliX.
+printer drivers that somebody else wrote, such as brlaser, Gutenprint, foo2zjs and SpliX.
 None of their code is part of this project.
 
 Names

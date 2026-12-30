@@ -9,6 +9,7 @@ Because they stay separate programs, their GPL terms do not extend to Printglot.
 """
 from __future__ import annotations
 
+import html
 import os
 import re
 import shutil
@@ -45,6 +46,7 @@ def available() -> bool:
 
 
 _list: Tuple[float, List[Tuple[str, str]]] = (0.0, [])
+_started: Dict[str, Optional[str]] = {}
 
 
 def installed_drivers() -> List[Tuple[str, str]]:
@@ -59,6 +61,7 @@ def installed_drivers() -> List[Tuple[str, str]]:
         r = subprocess.run([exe, "list", "0", "0", ""], env=_env(tmp), capture_output=True, timeout=120)
     found = (re.match(r"^(\S+) \((.*)\)$", line) for line in r.stdout.decode("utf-8", "replace").splitlines())
     _list = (time.monotonic(), [(m.group(1), m.group(2)) for m in found if m])
+    _started.clear()                                     # a missing program may have been installed since
     return _list[1]
 
 
@@ -79,8 +82,54 @@ def _words(model: str) -> List[str]:
     return [w for w in re.split(r"[^a-z0-9]+", text) if w and w not in _FILLER]
 
 
+_SHELL = re.compile(r"^((if|then|else|elif|do|while|until|exec|eval|[A-Za-z_]\w*=\S*)\s+)*")
+
+
+def needs(ppd: str) -> Tuple[List[str], List[str], List[str]]:
+    """What a driver description starts: CUPS filters, other programs, and drivers inside Ghostscript."""
+    filters = [line.split()[-1] for line in re.findall(r'^\*cupsFilter2?:\s*"([^"]+)"', ppd, re.M) if line.strip()]
+    programs: List[str] = []
+    devices: List[str] = []
+    for line in re.findall(r'^\*FoomaticRIPCommandLine:\s*"([^"]*)"', ppd, re.M):
+        line = html.unescape(re.sub(r"&&\r?\n", "", line))     # that is how a description writes a long line
+        devices += re.findall(r"-sDEVICE=(\w+)", line)
+        programs += re.findall(r"-sIjsServer=([\w./+-]+)", line)
+        line = re.sub(r"'[^']*'|\"[^\"]*\"|\$\{?\w+\}?", '"', line)
+        for part in re.split(r"[|;&()\n]+", re.sub(r"%[A-Z]", " ", line)):
+            start = re.match(r"([\w./+-]*[A-Za-z][\w./+-]*)(\s|$)", _SHELL.sub("", part.strip()))
+            if start:
+                programs.append(start.group(1))
+    known = {"echo", "printf", "test", "set", "cd", "exit", "read", "export", "true", "false", "fi", "done", "for", "case", "esac"}
+    return [f for f in filters if f != "-"], [p for p in programs if p not in known], devices
+
+
+def starts(driver: str) -> Optional[str]:
+    """The programs that a driver starts, or None when it lacks one.  Foomatic lists drivers for thousands of printers
+    without bringing those programs along."""
+    if driver not in _started:
+        _started[driver] = None
+        with tempfile.TemporaryDirectory(prefix="pg-drv-") as tmp:
+            env = _env(tmp)
+            try:
+                with open(ClassicDriver._ppd(driver, tmp), "rb") as f:
+                    filters, programs, devices = needs(f.read(5_000_000).decode("latin-1"))
+            except (LanguageError, OSError, subprocess.SubprocessError):
+                return None
+        if (all(shutil.which(os.path.join(env["CUPS_SERVERBIN"], "filter", f)) for f in filters)
+                and all(shutil.which(p, path=env["PATH"]) for p in programs)
+                and (not devices or set(devices) <= set(_all_devices()))):
+            _started[driver] = " ".join(filters + programs + devices)
+    return _started[driver]
+
+
+# What the guide calls a driver, and other words by which its parts are known.  The second line says nothing about which one.
+_ALSO = {"hplip": {"hpcups", "hpijs"}, "splix": {"rastertoqpdl", "rastertospl"}, "foo2zjs": {"foo2"}}
+_ANY = {"driver", "foomatic", "linux", "models", "print", "program", "software", "some", "unified"}
+
+
 def driver_for(model: str) -> Optional[Tuple[str, str]]:
-    """The installed driver made for exactly this model, if there is one."""
+    """The installed driver made for exactly this model, if there is one that can run."""
+    from ..guide import lookup
     want = _words(model)
     if len(want) < 2 or not available():
         return None
@@ -93,9 +142,18 @@ def driver_for(model: str) -> Optional[Tuple[str, str]]:
         span = re.search(r"_([a-z]?\d+)(x+)_series", driver[0].lower())
         return bool(span) and names[:-1] == want[:-1] and re.fullmatch(span.group(1) + r"\d" * len(span.group(2)), want[-1]) is not None
 
-    # Some need a file that only the maker may hand out, so those come last.
-    return min(filter(fits, installed_drivers()), default=None,
-               key=lambda d: ("plugin" in d[1].lower(), "recommended" not in d[1].lower()))
+    answer = lookup(model)
+    named = set(re.findall(r"[a-z0-9]{4,}", re.sub(r"\b\w+'s\b", " ", answer.driver.lower())) if answer else ()) - _ANY
+    named = named.union(*(_ALSO.get(word, ()) for word in named))
+    found = []
+    for driver in filter(fits, installed_drivers()):
+        programs = starts(driver[0])
+        if programs is not None:
+            text = " ".join((*driver, programs)).lower()
+            # Some need a file that only the maker may hand out, so those come last.  Then what the guide names comes first, and
+            # a driver made for this printer before Foomatic's, which are often for a language that the printer knows only in part.
+            found.append((("plugin" in text, not any(word in text for word in named), "foomatic" in text, "recommended" not in text), driver))
+    return min(found, key=lambda f: f[0])[1] if found else None
 
 
 def borrowed(model: str, device: str = "") -> Tuple[str, Dict[str, str], str]:
@@ -109,6 +167,13 @@ def borrowed(model: str, device: str = "") -> Tuple[str, Dict[str, str], str]:
     if device and (device in ghostscript_devices() or device.endswith(".upp") and ghostscript()):
         return "ghostscript", {"device": device}, "Ghostscript's %s driver" % device
     return "", {}, ""
+
+
+def _reason(log: bytes) -> str:
+    """The last thing that went wrong, in the drivers' own words and without the folders of this computer."""
+    lines = re.findall(r"^(?:ERROR|CRIT|ALERT|EMERG): *(.*\S)", log.decode("utf-8", "replace"), re.M)
+    text = "".join(c for c in re.sub(r"(?<![\w.-])(/[^/\s]+)*/(?=[^/\s])", "", lines[-1]) if c.isprintable()) if lines else ""
+    return " (%s)" % text.rstrip(".")[:160] if text else ""
 
 
 class ClassicDriver(Language):
@@ -145,7 +210,7 @@ class ClassicDriver(Language):
                 r = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.PIPE,
                                    env=_env(tmp), timeout=600)
             if r.returncode or not os.path.getsize(out):
-                raise LanguageError("The borrowed driver could not prepare this page.")
+                raise LanguageError("The borrowed driver could not prepare this page%s." % _reason(r.stderr))
             with open(out, "rb") as f:
                 while True:
                     b = f.read(65536)
@@ -185,8 +250,8 @@ def ghostscript() -> Optional[str]:
     return find_program("gs", "gswin64c", "gswin32c")
 
 
-def ghostscript_devices() -> List[str]:
-    """The printers that the Ghostscript on this computer can drive by itself.  Remembered for a minute."""
+def _all_devices() -> List[str]:
+    """Everything that the Ghostscript on this computer can write.  Remembered for a minute."""
     global _devices
     exe = ghostscript()
     if not exe:
@@ -199,8 +264,13 @@ def ghostscript_devices() -> List[str]:
         return []
     text = r.stdout.decode("utf-8", "replace")
     part = text[text.find("Available devices"):].partition("\n")[2].partition("Search path")[0]
-    _devices = (time.monotonic(), sorted(d for d in part.split() if re.match(r"^[A-Za-z][A-Za-z0-9]*$", d) and not _NOT_PRINTERS.match(d)))
+    _devices = (time.monotonic(), sorted(d for d in part.split() if re.match(r"^[A-Za-z][A-Za-z0-9]*$", d)))
     return _devices[1]
+
+
+def ghostscript_devices() -> List[str]:
+    """The printers that the Ghostscript on this computer can drive by itself."""
+    return [d for d in _all_devices() if not _NOT_PRINTERS.match(d)]
 
 
 class Ghostscript(Language):

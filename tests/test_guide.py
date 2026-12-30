@@ -313,6 +313,26 @@ def test_300_dpi_epsons():
     assert got["language"] == "escpr" and got["settings"]["dpi"] == 300
 
 
+# Brother's small lasers look alike, but not all take PCL.  What they say about themselves, as collected by brlaser (github.com/Owl-Maintain/brlaser).
+OWN_FORMAT = """DCP-1510 DCP-1600 DCP-1610W DCP-7030 DCP-7040 DCP-7055 DCP-7055W DCP-7060D DCP-7065DN DCP-7080 DCP-7080D DCP-L2500D DCP-L2510D
+    DCP-L2520D DCP-L2520DW DCP-L2530DW DCP-L2537DW DCP-L2540DW FAX-2820 FAX-2840 HL-1110 HL-1200 HL-1210W HL-2130 HL-2220 HL-2230 HL-2240 HL-2240D
+    HL-2260 HL-2260D HL-L1232W HL-L2300D HL-L2305 HL-L2310D HL-L2320D HL-L2325DW HL-L2335D HL-L2340D HL-L2350DW HL-L2390DW HL-L2400D HL-L2400DW
+    HL-L2400DWE HL-L2402D HL-L2405W HL-L2440DW MFC-1810 MFC-1910W MFC-7240 MFC-7320 MFC-7340 MFC-7360N MFC-7365DN MFC-7420 MFC-7440N MFC-7460DN
+    MFC-L2685DW MFC-L2690DW MFC-L2700DN MFC-L2700DW MFC-L2710DN MFC-L2710DW MFC-L2800DW""".split()
+TAKE_PCL = """DCP-7070DW DCP-8065DN DCP-B7500D DCP-L2550DW DCP-L2560DW HL-2250DN HL-2270DW HL-2280DW HL-5030 HL-5040 HL-5140 HL-5250DN HL-5350DN
+    HL-5370DW HL-5450DN HL-L2360D HL-L2370DN HL-L2375DW HL-L2380DW HL-L2460DW HL-L2480DW HL-L5000D MFC-7860DW MFC-8440 MFC-8710DW MFC-8860DN
+    MFC-9160 MFC-L2740DW MFC-L2750DW MFC-L5800DW""".split()
+
+
+def test_which_brother_lasers_take_pcl(evidence):
+    assert [m for m in OWN_FORMAT if guide.lookup("Brother " + m).languages or guide.lookup("Brother " + m).driver != "brlaser"] == []
+    assert [m for m in TAKE_PCL if guide.lookup("Brother " + m).language not in ("pcl5", "pclxl")] == []
+    # These too say that they only take the private format.  OpenPrinting's database has reports of people who print on them with PCL 5e.
+    assert all((guide.lookup("Brother " + m).language, guide.lookup("Brother " + m).driver) == ("pcl5", "brlaser") for m in ("HL-2030", "HL-2140", "DCP-7010"))
+    evidence("guide", "the names that %d Brother lasers send about themselves, collected by brlaser" % len(OWN_FORMAT + TAKE_PCL),
+             "the right answer to whether they take PCL", True)
+
+
 def test_private_formats_name_the_driver():
     got = recognize(parse("MFG:Hewlett-Packard;MDL:HP LaserJet Professional M1132 MFP;CMD:ACL;"))
     assert "foo2zjs" in got["driver"]
@@ -346,6 +366,56 @@ def test_an_installed_driver_is_borrowed_by_itself(app, evidence, model):
     assert p.language == "ppd" and p.options["driver"] == external.driver_for(model)[0]
 
 
+RASTER = '*cupsFilter: "application/vnd.cups-raster 0 %s"\n'
+RIP = '*cupsFilter: "application/vnd.cups-postscript 0 foomatic-rip"\n*FoomaticRIPCommandLine: "%s"\n*End\n'
+LISTED = {                                             # a driver as CUPS lists it: its description, and the lines that say what it starts
+    "foomatic:0/HL-2140-hpijs.ppd": ("Brother HL-2140 Foomatic/hpijs-pcl5e (recommended)", RIP % "gs -q -sDEVICE=ijs -sIjsServer=hpijs%A%B -dIjsUse&&\nOutputFD%Z -"),
+    "drv:///brlaser.drv/br2140.ppd": ("Brother HL-2140 series, using brlaser v6", RASTER % "rastertobrlaser"),
+    "foomatic:0/ML-2010-gdi.ppd": ("Samsung ML-2010 Foomatic/gdi", RIP % "gs -q -sDEVICE=gdi%A%Z -sOutputFile=-%C - | perl -p -e &apos;%E; x | y&apos;"),
+    "samsung/ml2010.ppd": ("Samsung ML-2010, 2.0.0", RASTER % "rastertoqpdl"),
+    "drv:///hpcups.drv/hp-laserjet_1020.ppd": ("HP LaserJet 1020, hpcups 3.23.12, requires proprietary plugin", RASTER % "hpcups"),
+    "foo2zjs:0/HP-LaserJet_1020.ppd": ("HP LaserJet 1020 Foomatic/foo2zjs-z1 (recommended)", RIP % "foo2zjs-wrapper %A"),
+    "lsb/usr/dell1110.ppd": ("Dell 1110", "*LanguageLevel: \"3\"\n")}
+
+
+@pytest.mark.parametrize("model,missing,driver", [
+    ("Brother HL-2140", "", "drv:///brlaser.drv/br2140.ppd"), ("Brother HL-2140", "hpijs", "drv:///brlaser.drv/br2140.ppd"),
+    ("Brother HL-2140", "rastertobrlaser", "foomatic:0/HL-2140-hpijs.ppd"), ("Brother HL-2140", "rastertobrlaser hpijs", None),
+    ("Samsung ML-2010", "", "samsung/ml2010.ppd"), ("Samsung ML-2010", "rastertoqpdl", "foomatic:0/ML-2010-gdi.ppd"),
+    ("Samsung ML-2010", "rastertoqpdl gdi", None), ("Samsung ML-2010", "foomatic-rip", "samsung/ml2010.ppd"),
+    ("HP LaserJet 1020", "", "foo2zjs:0/HP-LaserJet_1020.ppd"), ("HP LaserJet 1020", "foo2zjs-wrapper", "drv:///hpcups.drv/hp-laserjet_1020.ppd"),
+    ("Dell 1110", "rastertoqpdl gdi", "lsb/usr/dell1110.ppd"), ("Dell 1100", "", None)])
+def test_the_best_driver_that_can_run(monkeypatch, model, missing, driver):
+    """Linux lists thousands of drivers whose programs are not there, and recommends some that do not suit the printer."""
+    def description(name, folder):
+        path = os.path.join(folder, "driver.ppd")
+        with open(path, "w", encoding="ascii") as f:
+            f.write('*PPD-Adobe: "4.3"\n' + LISTED[name][1])
+        return path
+    gone = missing.split()
+    monkeypatch.setattr(external, "available", lambda: True)
+    monkeypatch.setattr(external, "installed_drivers", lambda: [(name, title) for name, (title, _) in LISTED.items()])
+    monkeypatch.setattr(external.ClassicDriver, "_ppd", staticmethod(description))
+    monkeypatch.setattr(external, "_started", {})
+    monkeypatch.setattr(external, "_all_devices", lambda: [d for d in ("bit", "gdi", "ijs") if d not in gone])
+    monkeypatch.setattr(external.shutil, "which", lambda program, path=None: None if os.path.basename(program) in gone else program)
+    assert (external.driver_for(model) or (None,))[0] == driver
+
+
+def test_what_a_driver_description_starts():
+    line = ("if [ %C = color ]; then opt=&quot;%D %E; rm&quot;; else exec /opt/x/first -a; fi; RES=600 (printf &apos;a|b&apos;; second -r${dpi}x600)&&\n"
+            " | third%B - &amp;&amp; cat 1&gt;/dev/null")
+    filters, programs, devices = external.needs('*cupsFilter2: "application/pdf application/vnd.x 0 rastertox"\n*cupsFilter: "text/plain 0 -"\n' + RIP % line)
+    assert filters == ["rastertox", "foomatic-rip"] and not devices
+    assert programs == ["/opt/x/first", "second", "third", "cat"]
+
+
+def test_a_borrowed_driver_says_what_went_wrong():
+    log = b"DEBUG: x\nERROR: old\nERROR: /usr/lib/cups/filter/foomatic-rip (PID 12) could not make image/pwg-raster.\nINFO: done\n"
+    assert external._reason(log) == " (foomatic-rip (PID 12) could not make image/pwg-raster)"
+    assert external._reason(b"DEBUG: nothing\n") == ""
+
+
 # A connection that cannot say what hangs on it
 SILENT = "parallel://LPT1" if os.name == "nt" else "parallel:///dev/null"
 
@@ -357,14 +427,17 @@ def app(tmp_path):
     yield a
 
 
-USB = {"HL-2140": "MFG:Brother;CMD:HBP;MDL:HL-2140 series;CLS:PRINTER;",
+USB = {"HL-L2300D": "MFG:Brother;CMD:PJL,HBP;MDL:HL-L2300D series;CLS:PRINTER;",
+       "HL-2140": "MFG:Brother;CMD:PJL,HBP;MDL:HL-2140 series;CLS:PRINTER;",
+       "HL-L2350DW": "MFG:Brother;CMD:PJL,HBP,URF;MDL:HL-L2350DW series;CLS:PRINTER;URF:W8,CP1,IS4-1,MT1-3-4-5-8,OB10,PQ4,RS300-600,V1.4,DM1;",
        "ET-2850": "MFG:EPSON;CMD:ESCPL2,BDC,D4,D4PX,ESCPR7,END4,GENEP,URF;MDL:ET-2850 Series;CLS:PRINTER;",
        "2130": "MFG:HP;MDL:DeskJet 2130 series;CMD:PCL3GUI,PJL,Automatic,DW-PCL,DESKJET,DYN;CLS:PRINTER;",
        "5740": "MFG:HP;MDL:OfficeJet 5740 series;CMD:PCL3GUI,PJL,Automatic,JPEG,PCLM,URF,DESKJET,DYN;CLS:PRINTER;",
        "MG3600": "MFG:Canon;CMD:BJL,BJRaster3,BSCCe,NCCe,IVEC;MDL:MG3600 series;CLS:PRINTER;"}
 
 
-def test_printers_on_a_cable_are_recognized_and_can_be_added(app, monkeypatch):
+@pytest.mark.parametrize("brlaser", [True, False], ids=["brlaser", "no brlaser"])
+def test_printers_on_a_cable_are_recognized_and_can_be_added(app, monkeypatch, brlaser):
     from printglot import discovery
     from printglot.deviceid import parse as read
     monkeypatch.setattr(discovery, "usb_printers", lambda: [{"id": read(i), "uri": "usb://x/" + k} for k, i in USB.items()])
@@ -376,19 +449,24 @@ def test_printers_on_a_cable_are_recognized_and_can_be_added(app, monkeypatch):
         def __init__(self, uri):
             self.device_id = lambda: read(USB[uri.rsplit("/", 1)[1]])
     monkeypatch.setattr(discovery, "open_transport", Cable)
+    monkeypatch.setattr(external, "driver_for", lambda model: ("brlaser.ppd", model + ", using brlaser v6") if brlaser and "Brother" in model else None)
     found = {e["uri"][8:]: e for e in discovery.discover(0.1) if e["source"] == "USB"}
-    assert [found[k]["language"] for k in USB] == [None, "escpr", "pcl3gui2", "pcl3gui2", None]
-    assert found["HL-2140"]["driver_needed"] and found["MG3600"]["driver_needed"]
+    # The HL-2140 says it only takes Brother's own format, but it prints PCL 5 too, so it needs no driver.  One made for it is still surer.
+    assert [found[k]["language"] for k in USB] == [None, None if brlaser else "pcl5", None if brlaser else "urf", "escpr", "pcl3gui2", "pcl3gui2", None]
+    assert found["HL-L2300D"]["driver_needed"] and found["MG3600"]["driver_needed"] and found["HL-2140"]["driver_needed"] == brlaser
     assert app.add("usb://x/ET-2850").language == "escpr"
     p = app.add("usb://x/5740")
     assert p.language == "pcl3gui2" and p.options["feed_offset"] == 140 and p.make_model.startswith("HP OfficeJet 5740")
-    if external.driver_for("Brother HL-2140"):
-        assert "brlaser" in found["HL-2140"]["installed_driver"]
-        assert "brlaser" in app.add("usb://x/HL-2140").options["driver"]
+    if brlaser:
+        for name in ("HL-L2300D", "HL-2140", "HL-L2350DW"):
+            assert "brlaser" in found[name]["installed_driver"]
+            p = app.add("usb://x/" + name)
+            assert p.language == "ppd" and "brlaser" in p.options["driver"]
     else:
         from printglot.errors import PrintglotError
         with pytest.raises(PrintglotError, match="private format"):
-            app.add("usb://x/HL-2140")
+            app.add("usb://x/HL-L2300D")
+        assert app.add("usb://x/HL-2140").language == "pcl5" and app.add("usb://x/HL-L2350DW").language == "urf"
 
 
 @pytest.mark.parametrize("formats,model,language", [

@@ -101,7 +101,7 @@ COMMAND_MAP: List[Tuple[str, str]] = [
 # (see langs/external.py).
 HOST_BASED = {
     "SPL": "Samsung SPL", "SPLC": "Samsung SPL-C", "QPDL": "Samsung QPDL", "GDI": "generic GDI",
-    "HBP": "Brother host-based", "ZJS": "ZjStream", "ACL": "ZjStream variant",
+    "HBP": "Brother host-based", "XL2HB": "Brother host-based", "ZJS": "ZjStream", "ACL": "ZjStream variant",
     "HBPL": "HBPL", "CAPT": "Canon CAPT",
     "LIPSLX": "Canon LIPS LX", "UFRII": "Canon UFR II", "LIDIL": "HP LIDIL",
     "DPL": "Dell's own DPL", "BJRASTER3": "Canon BJ Raster", "BJL": "Canon BJL", "IVEC": "Canon IVEC", "PRESCRIBE": "Kyocera",

@@ -21,7 +21,7 @@ from .langs.pocket import NIIMBOT
 class Answer:
     brand: str = ""
     languages: Tuple[str, ...] = ()       # Printglot's own languages, best first
-    driver: str = ""                      # whose driver to borrow when there is none
+    driver: str = ""                      # whose driver to borrow when there is none, or when the printer says it only takes a private format
     device: str = ""                      # a driver inside Ghostscript that fits, which also works on Windows and macOS
     note: str = ""
     settings: Dict[str, Any] = field(default_factory=dict)      # options, dpi, color, media
@@ -269,11 +269,16 @@ BROTHER: List[Tuple[str, Answer]] = [
     (r"\b(dcp|mfc|hl)-?[jt]\d|dcp-?(1[1-9]\d|3\d\d|[56]\d\d)c|mfc-?(2\d\d|3\d\d\d?|4\d\d|5\d\d\d?|6\d\d|7\d\d|8\d\d|9\d\d)c|mp-?21c|mfc[- ]?(7150|9100) ?c",
      _borrow("Brother's driver", "Brother's inkjet format is private. Models with Wi-Fi since about 2011 take AirPrint.")),
     (r"hl-?(6[34][01]|720|730|820|1020|p2)\b|mfc-?9050", _borrow("Foomatic (hl7x0)", "Brother's own old format.")),
-    (r"hl-?(1435|8[13]0|11[12]\d|12[01]\d[we]?\b(?!0)|213\d|22[123]\d|224\d|l23[012]\d)|dcp-?(1[56]\d\d|70[3-6]\d(?!n)|l25[012]\d)|mfc-?(18\d\d|19\d\d|7240|7[23]60|9070)",
+    # What these say about themselves was collected by brlaser, a free driver for them: HBP is Brother's own format.
+    (r"hl-?(1435|8[13]0|11[12]\d|12[01]\d[we]?\b(?!0)|213\d|22[1-4]\d|226\d|l12\d\d|l23[0-5]\d|l2390|l24(0\d|40))|"
+     r"dcp-?(1[56]\d\d|70[3-6]\d(?!n)|7080|l25[0-3]\d|l2540dw)|fax-?28[24]\d|"
+     r"mfc-?(18\d\d|19\d\d|7240|7[23]60|73[24]0|7365|74[246]0|9070|l26[89]\d|l27[01]\d|l280\d)",
      _borrow("brlaser", "Host-based. The models with Wi-Fi or a network socket often take PCL or AirPrint as well.")),
     (r"hl-?(3040|3045|3075|31[1-5]\d|l3[23]\d\d)|mfc-?(9130|l37\d\d)|dcp-?(9020|l35\d\d)",
      _borrow("Brother's driver", "Host-based color. The models with Wi-Fi take AirPrint.")),
-    (r"hl-?(\d{3}|10[0-6]\d|10h|1230|1240|1250|14[34]0|20[34]\d)\b|mfc-?(4\d{3}|6\d{3}|p2\d{3}|8[3567]00|9[567]\d\d)|dcp-?1[02]\d\d",
+    (r"hl-?(20[34]\d|21[45]\d)(?!\d)|dcp-?70[12]0\b",
+     replace(_own("pcl5", "It calls itself host-based, but people print on it with PCL 5e. On Linux, brlaser drives it too."), driver="brlaser")),
+    (r"hl-?(\d{3}|10[0-6]\d|10h|1230|1240|1250|14[34]0|2170|5030)(?!\d)|mfc-?(4\d{3}|6\d{3}|p2\d{3}|8[3567]00|9160|9[567]\d\d)|dcp-?1[02]\d\d",
      _own("pcl5 pclxl")),
     (r"", LASER),
 ]
