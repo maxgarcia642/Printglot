@@ -33,6 +33,7 @@ from .config import Printer
 from .errors import Canceled, DocumentError, PrintglotError, SendFailed, Unreachable
 from .page import JobOptions
 from .transports import Sending, Transport, open_transport
+from .transports.base import shut
 
 GRACE = 8.0                            # seconds a canceled job gets to stop by itself
 WORK = "--work"                        # what tells a build with its own Python to do one job (see scripts/standalone.py)
@@ -176,11 +177,8 @@ def _run(printer: Printer, path: str, job: JobOptions, fmt: Optional[str], ctx: 
     finally:
         finished.set()
         _kill(child)
-        for pipe in (child.stdin, child.stdout):
-            try:
-                pipe.close()
-            except OSError:
-                pass
+        shut(child.stdin)
+        shut(child.stdout)
         _forget(stop)
     if result is None:
         if ctx.cancel.is_set():

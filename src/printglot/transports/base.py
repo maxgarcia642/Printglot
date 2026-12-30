@@ -140,3 +140,11 @@ def pieces(chunks: Iterable[bytes], size: int = CHUNK):
             del buf[:size]
     if buf:
         yield bytes(buf)
+
+
+def shut(pipe) -> None:
+    """Close the way into another program, whether or not that program is still there."""
+    try:
+        pipe.close()
+    except OSError:
+        pass

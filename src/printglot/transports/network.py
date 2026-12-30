@@ -14,7 +14,7 @@ from typing import Dict, Iterable, Optional
 from ..deviceid import clean, parse
 from ..errors import CHECK, PrintglotError, SendFailed, Unreachable
 from ..talk import in_turns
-from .base import Sending, Transport, pieces
+from .base import Sending, Transport, pieces, shut
 
 
 def connect(host: str, port: int, timeout: float = 8.0) -> socket.socket:
@@ -251,6 +251,8 @@ class SMB(Transport):
         except BaseException:
             p.kill()
             raise
+        finally:
+            shut(p.stdin)
         said = p.stdout.read().decode("utf-8", "replace")
         name = "The shared printer //%s/%s" % (self.server, self.share)
         if p.wait(120) or "NT_STATUS_" in said:

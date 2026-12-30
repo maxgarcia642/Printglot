@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 
 from ..errors import PrintglotError, SendFailed, Unreachable
-from .base import Transport, pieces
+from .base import Transport, pieces, shut
 
 
 def _hand_over(command, chunks, ctx, seconds: float = 600) -> None:
@@ -38,6 +38,7 @@ def _hand_over(command, chunks, ctx, seconds: float = 600) -> None:
             if p.poll() is None:
                 p.kill()
                 p.wait()
+            shut(p.stdin)
         if code:
             said.seek(0)
             why = "".join(c for c in said.read(2000).decode("utf-8", "replace").strip().split("\n")[-1] if c.isprintable())

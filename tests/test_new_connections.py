@@ -1,4 +1,5 @@
 """Bluetooth Low Energy, Canon's BJNP, FTP, e-mail, Bluetooth object push, and printers that fetch their jobs."""
+import gc
 import json
 import os
 import re
@@ -23,7 +24,7 @@ from printglot import langs
 from printglot.errors import Canceled, PrintglotError, SendFailed, Unreachable
 from printglot.page import JobOptions
 from printglot.talk import Step
-from printglot.transports import Sending, ble, canon, open_transport, pickup
+from printglot.transports import Sending, ble, canon, oldbus, open_transport, pickup
 from test_languages import ink, make, same
 from test_new_languages import steps
 
@@ -703,6 +704,21 @@ def test_appletalk(sample, program, evidence):
         with pytest.raises(PrintglotError):
             open_transport(bad)
     evidence("connection:appletalk", "a stand-in for Netatalk's pap", "the job arrived unchanged, under the right name", False)
+
+
+def test_a_helper_that_gives_up_leaves_nothing_behind(monkeypatch):
+    """What it no longer read stayed in the pipe, and Python complained about that some time later."""
+    late = []
+    monkeypatch.setattr(sys, "unraisablehook", lambda problem: late.append(problem.exc_value))
+
+    def job():
+        yield b"x" * 1024
+        time.sleep(2)                                        # by then the program has ended
+        yield b"x" * 1024
+    with pytest.raises(PrintglotError):
+        oldbus._hand_over([sys.executable, "-c", "raise SystemExit(1)"], job(), Sending())
+    gc.collect()
+    assert not late
 
 
 def test_commodore_bus(sample, program, evidence):
