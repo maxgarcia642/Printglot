@@ -29,6 +29,9 @@ from PIL import Image
 
 SOURCE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 sys.path.insert(0, SOURCE)
+from printglot.ipp import codec  # noqa: E402
+from printglot.ipp.client import GET_JOB, IppClient  # noqa: E402
+from printglot.page import ONE_SIDED  # noqa: E402
 from printglot.rasterfmt import RasterFile  # noqa: E402
 
 SERVICE = "http://localhost:8631"
@@ -147,6 +150,12 @@ def jobs_of(address, seconds=180):
             break
         time.sleep(1)
     return jobs
+
+
+def sides_asked(printer, job):
+    """On how many sides the sender wants this job, in IPP's words."""
+    client = IppClient(SERVICE.replace("http:", "ipp:") + "/ipp/print/" + printer)
+    return client.call(client.message(GET_JOB, codec.integer("job-id", job))).group(codec.JOB).get("sides")
 
 
 def document(path, size=A4):
@@ -363,13 +372,17 @@ def main(phone=None):
             from_windows(address, folder, out)
         else:
             from_cups(address, pid, folder)
+        asked = set()
         for j in jobs_of(address):
-            print("'%s' came as %s, %d copies, %d pages: %s %s" % (j["title"], j["format"], j["copies"], j["pages"], j["state"], j["message"]))
+            sides = sides_asked(pid, j["id"])
+            asked.add(sides)
+            print("'%s' came as %s, %d copies, %d pages, %s: %s %s" % (
+                j["title"], j["format"], j["copies"], j["pages"], sides, j["state"], j["message"]))
         files = sorted(Path(out).iterdir(), key=os.path.getmtime) if os.path.isdir(out) else []
         pages = [n for f in files for n in look(str(f))]
         two_sided = [struct.unpack_from(">I", f.read_bytes(), 4 + 272)[0] == 1 for f in files]
         print("%d files with the pages %s, two-sided: %s" % (len(files), pages, two_sided))
-        both = phone is not from_ios                         # an app that prints without asking gets one side from iOS 26
+        both = phone is not from_ios or asked != {ONE_SIDED}     # iOS 18 wants both sides and iOS 26 one, whatever the app says
         if pages != ([1, 2] if phone else [1, 2, 1, 2]) or any(t != both for t in two_sided):
             raise SystemExit("That is not what was printed.")
         print("Right: %s of two pages, on %s, in color and the right way up." % (
