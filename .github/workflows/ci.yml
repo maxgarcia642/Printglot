@@ -132,46 +132,6 @@ jobs:
               only=--local
             fi
           done
-      - name: Try what is not known yet about Windows 11
-        if: matrix.os == 'windows-11-arm'
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File scripts/install.ps1
-          $env:PYTHONPATH = 'src'
-          python -m printglot add Visitor file:///C:/Users/Public/out/ --language pwg
-          "---------- a user without administrator rights"
-          $password = ConvertTo-SecureString "$(New-Guid)aA1!" -AsPlainText -Force
-          New-LocalUser visitor -Password $password | Format-Table Name, Enabled
-          Add-LocalGroupMember -SID S-1-5-32-545 -Member visitor
-          $text = 'whoami; try { Add-Printer -IppURL http://localhost:8631/ipp/print/visitor -ErrorAction Stop; "added" } catch { "refused: $_ $($_.FullyQualifiedErrorId)" }; Get-Printer | Format-Table Name, DriverName, PortName, Type'
-          $coded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($text))
-          Start-Process powershell -Credential (New-Object Management.Automation.PSCredential visitor, $password) -WorkingDirectory C:\ -Wait -ArgumentList "-NoProfile -EncodedCommand $coded" -RedirectStandardOutput C:\Users\Public\said.txt -RedirectStandardError C:\Users\Public\wrong.txt
-          Get-Content C:\Users\Public\said.txt, C:\Users\Public\wrong.txt | Select-Object -First 60
-          Get-Printer | Where-Object PortName -like 'WSD-*' | Remove-Printer
-          "---------- Windows protected print mode"
-          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\WPP'
-          New-Item -Force $key | Out-Null
-          Set-ItemProperty $key WindowsProtectedPrintGroupPolicyState 1 -Type DWord
-          foreach ($try in 1..6) {
-            Restart-Service Spooler -Force
-            Start-Sleep 5
-            if ((Get-Service Spooler).Status -eq 'Running') { break }
-          }
-          "the spooler: $((Get-Service Spooler).Status), after $try tries"
-          Get-ItemProperty $key | Format-List Enabled*, Windows*
-          Get-WinEvent -LogName System -MaxEvents 60 | Where-Object ProviderName -eq 'Service Control Manager' | Select-Object -First 8 | ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          Get-WinEvent -LogName Microsoft-Windows-PrintService/Admin -MaxEvents 12 | ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          try { Add-PrinterDriver -Name 'Generic / Text Only' -ErrorAction Stop; 'The mode is not on: Windows takes another driver.' } catch { "Windows refuses another driver: $_" }
-          Get-Printer | Format-Table Name, DriverName, PortName
-          foreach ($signal in 'no', 'yes') {
-            "---------- announce_mopria $signal"
-            python -m printglot setting announce_mopria $signal
-            Start-Sleep 5
-            python scripts/try_system_printing.py
-          }
-          exit 0
       - name: What CUPS had to say
         if: failure() && runner.os != 'Windows'
         run: sudo tail -n 150 /var/log/cups/error_log
@@ -208,65 +168,143 @@ jobs:
           python scripts/try_system_printing.py --ios
       - if: always()
         run: cat printglot.log
-      - name: Look for the job                        # for now, until it is known what keeps it
-        if: failure()
+      - name: See what iOS makes of different printers     # for now, to settle what the documents say about iPhones
+        if: always()
+        continue-on-error: true
         timeout-minutes: 25
         run: |
-          mv ios.png "ios-${{ matrix.os }}.png" || true
-          cat > why.py <<'EOF'
-          import os, re, subprocess, sys, tempfile, time
-          from pathlib import Path
-          sys.path.insert(0, "scripts")
-          import try_system_printing as t
+          mkdir tries saw
+          cp scripts/try_system_printing.py tries/
+          cat > tries/print_from_ios.swift <<'EOF'
+          import SwiftUI
+          import UIKit
 
-          def show(*command, keep="", most=80):
-              print("$", " ".join(command), flush=True)
-              got = subprocess.run(command, capture_output=True, text=True, errors="replace")
-              lines = [x[:300] for x in (got.stdout + got.stderr).splitlines() if re.search(keep, x, re.I)]
-              print(*lines[-most:], sep="\n", flush=True)
-              return got.stdout.strip()
+          let asked = ProcessInfo.processInfo.environment
+          let best = asked["CHECK_BEST"] == "yes"
+          @MainActor let steps = Steps()
 
-          phone = t.iphone()
-          show("xcrun", "simctl", "list", "runtimes")
-          root = show("xcrun", "simctl", "getenv", phone, "IPHONE_SIMULATOR_ROOT")
-          show("find", root + "/System/Library", root + "/usr", "-iname", "*printd*", "-o", "-iname", "*PrinterTool*", "-o", "-iname", "PrintKit*.framework")
-          for plist in Path(root).glob("System/Library/LaunchDaemons/*print*"):
-              show("plutil", "-p", str(plist))
-          show("xcrun", "simctl", "spawn", phone, "launchctl", "list", keep="print|mdns")
-          show("ps", "axo", "pid,ppid,user,command", keep="print")
-          folder = tempfile.mkdtemp()
-          app = t.ios_app(folder)
-          printer = t.ask("POST", "/api/printers", {"uri": Path(folder, "printed").as_uri() + "/", "name": "Another try", "language": "pwg", "duplex": True, "color": True})
-          lan = printer["address"]
-          here = re.sub("//[^/]+", "//localhost:8631", lan)
-          name = re.sub("//[^/:]+", "//" + os.uname().nodename.split(".")[0] + ".local", lan)
-          for what, address, size in (("localhost, A4", here, t.A4), ("the network address, Letter", lan, (850, 1100)),
-                                      ("localhost, Letter", here, (850, 1100)), ("by name, Letter", name, (850, 1100))):
-              print("=" * 30, what, address, flush=True)
-              t.document(os.path.join(app, "document.pdf"), size)
-              t.run("codesign", "--force", "--sign", "-", app)
-              began, since = time.time(), time.strftime("%Y-%m-%d %H:%M:%S")
-              t.print_from_ios(phone, app, address)
-              jobs, end = [], time.time() + 45
-              while time.time() < end:
-                  jobs = [j for j in t.ask("GET", "/api/state")["jobs"] if j["created"] >= began]
-                  if jobs and all(j["state"] in ("done", "failed", "canceled") for j in jobs):
-                      break
-                  time.sleep(1)
-              print("CAME:", [(j["title"], j["format"], j["pages"], j["state"], j["message"]) for j in jobs], flush=True)
-              show("xcrun", "simctl", "spawn", phone, "log", "show", "--start", since, "--info", "--debug", "--style", "compact", "--predicate", t.IOS_LOG, most=150)
-          show("ps", "axo", "pid,ppid,user,command", keep="print")
-          data = str(Path.home() / "Library/Developer/CoreSimulator/Devices" / phone / "data")
-          show("find", data, "-ipath", "*print*", "-not", "-path", "*/Bundle/*", "-not", "-path", "*/Caches/com.apple.*")
-          show("log", "show", "--last", "15m", "--style", "compact", "--predicate", 'process == "printd" OR eventMessage CONTAINS[c] "local network"', most=60)
+          @main
+          struct PrintCheck: App {
+              var body: some Scene { WindowGroup { Text("Printing").onAppear(perform: begin) } }
+
+              func begin() {
+                  let printer = UIPrinter(url: URL(string: asked["CHECK_ADDRESS"]!)!)
+                  printer.contactPrinter { found in
+                      print("reached: \(found), job types: \(printer.supportedJobTypes.rawValue), color: \(printer.supportsColor), both sides: \(printer.supportsDuplex)")
+                      if !found { exit(1) }
+                      DispatchQueue.main.async { send(to: printer) }
+                  }
+              }
+          }
+
+          @MainActor func describe(_ p: UIPrintPaper) -> String {
+              let mm = { (v: CGFloat) in Int((v / 72 * 25.4).rounded()) }
+              return "\(mm(p.paperSize.width))x\(mm(p.paperSize.height)) (prints \(mm(p.printableRect.width))x\(mm(p.printableRect.height)))"
+          }
+
+          @MainActor func send(to printer: UIPrinter) {
+              let info = UIPrintInfo.printInfo()
+              info.jobName = asked["CHECK_TITLE"]!
+              info.outputType = asked["CHECK_KIND"] == "photo" ? .photo : .general
+              let job = UIPrintInteractionController.shared
+              job.delegate = steps
+              job.printInfo = info
+              job.printingItem = Bundle.main.url(forResource: asked["CHECK_DOCUMENT"]!, withExtension: nil)
+              let begun = job.print(to: printer) { job, done, error in
+                  print("printed: \(done) \(error.map { "\($0)" } ?? ""), on \(job.printPaper.map { describe($0) } ?? "paper it does not name")")
+                  DispatchQueue.main.asyncAfter(deadline: .now() + 10) { exit(done ? 0 : 1) }
+              }
+              print("begun: \(begun)")
+              if !begun { exit(1) }
+              DispatchQueue.main.asyncAfter(deadline: .now() + 120) { print("not finished after two minutes"); exit(1) }
+          }
+
+          final class Steps: NSObject, UIPrintInteractionControllerDelegate {
+              override func responds(to selector: Selector!) -> Bool {
+                  if !best && selector == #selector(UIPrintInteractionControllerDelegate.printInteractionController(_:choosePaper:)) { return false }
+                  return super.responds(to: selector)
+              }
+
+              func printInteractionController(_ controller: UIPrintInteractionController, choosePaper papers: [UIPrintPaper]) -> UIPrintPaper {
+                  let size = asked["CHECK_SIZE"]!.split(separator: "x").map { Double($0)! }
+                  let chosen = UIPrintPaper.bestPaper(forPageSize: CGSize(width: size[0], height: size[1]), withPapersFrom: papers)
+                  print("offers: \(papers.map { describe($0) }.joined(separator: ", "))")
+                  print("the best: \(describe(chosen))")
+                  return chosen
+              }
+          }
           EOF
-          python why.py
-          tail -n 60 printglot.log
+          cat > tries/tries.py <<'EOF'
+          import os, subprocess, tempfile
+          from pathlib import Path
+          import try_system_printing as t
+          from printglot.ipp import codec as c
+          from printglot.ipp.client import IppClient
+          from PIL import Image, ImageDraw
+
+          folder = Path(tempfile.mkdtemp())
+          app = Path(t.ios_app(str(folder)))
+          t.document(str(app / "a4.pdf"))
+          t.document(str(app / "label.pdf"), (400, 600))
+          photo = Image.radial_gradient("L").resize((1600, 1200)).convert("RGB")
+          draw = ImageDraw.Draw(photo)
+          draw.rectangle((0, 0, 1599, 1199), outline=(220, 0, 0), width=40)
+          draw.rectangle((100, 100, 500, 400), fill=(0, 0, 220))
+          photo.save(app / "photo.jpg", quality=92, dpi=(72, 72))
+          t.run("codesign", "--force", "--sign", "-", str(app))
+          phone = t.iphone()
+          t.xcrun("simctl", "install", phone, str(app))
+
+          def attempt(title, document, size, kind="general", best="yes", **printer):
+              print("\n==== %s: %s as %s, the app chooses the paper: %s" % (title, document, kind, best), flush=True)
+              p = t.ask("POST", "/api/printers", dict(printer, uri=(folder / title).as_uri() + "/", name=title))
+              more = dict(ADDRESS=p["address"], TITLE=title, DOCUMENT=document, SIZE=size, KIND=kind, BEST=best)
+              print(subprocess.run(["xcrun", "simctl", "launch", "--console-pty", phone, "io.github.printglot.check"], stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True, timeout=600,
+                                   env=dict(os.environ, **{"SIMCTL_CHILD_CHECK_" + k: v for k, v in more.items()})).stdout.strip(), flush=True)
+              for j in t.jobs_of(p["address"], 120):
+                  print("came:", {k: j[k] for k in ("format", "copies", "pages", "state", "message", "size")})
+                  printer = IppClient("ipp://localhost:8631/ipp/print/" + p["id"])
+                  g = printer.call(printer.message(0x09, c.integer("job-id", j["id"]))).group(c.JOB)
+                  for a in g:
+                      if a.name.startswith(("media", "sides", "print-", "orientation", "document-format", "copies", "printer-res", "output", "job-pages", "finish")):
+                          print("    %s = %s" % (a.name, [{x.name: [{y.name: y.values for y in v} if isinstance(v, c.Group) else v for v in x.values] for x in v}
+                                                          if isinstance(v, c.Group) else v for v in a.values]))
+              for f in sorted(Path(folder / title).glob("*")):
+                  name = "saw/%s, %s" % (os.environ.get("CHECK_IOS") or "newest", title)
+                  if f.suffix == ".pwg":
+                      r = t.RasterFile(str(f))
+                      for n, page in enumerate(r.pages(), 1):
+                          print("    page %d: %d x %d dots" % (n, page.image.width, page.image.height))
+                          small = page.image.convert("RGB")
+                          small.thumbnail((700, 700))
+                          small.save("%s %d.png" % (name, n))
+                      r.close()
+                  else:
+                      Path(name + f.suffix).write_bytes(f.read_bytes())
+
+          color = dict(language="pwg", duplex=True, color=True)
+          attempt("one paper", "a4.pdf", "595x842", media="letter", **color)
+          attempt("three papers", "a4.pdf", "595x842", media="letter", media_ready=["a4", "4x6"], **color)
+          attempt("three papers, no wish", "a4.pdf", "595x842", best="no", media="letter", media_ready=["a4", "4x6"], **color)
+          attempt("photo, three papers", "photo.jpg", "288x432", "photo", "no", media="letter", media_ready=["a4", "4x6"], **color)
+          attempt("photo, one paper", "photo.jpg", "288x432", "photo", "no", media="letter", **color)
+          attempt("picture, black only", "photo.jpg", "612x792", "general", "no", language="pwg", color=False, media="letter")
+          attempt("label", "label.pdf", "288x432", language="zpl")
+          attempt("receipt", "label.pdf", "227x567", language="escpos")
+          EOF
+          PYTHONPATH=src python tries/tries.py
+          tail -n 40 printglot.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: seen-${{ matrix.os }}
+          path: saw
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          path: ios-${{ matrix.os }}.png
-          archive: false
+          name: ios-${{ matrix.os }}
+          path: ios.png
 
   # The print service that is part of Android prints, in an emulator.
   android:

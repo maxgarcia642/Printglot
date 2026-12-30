@@ -226,6 +226,11 @@ def iphone():
     runtime, name, phone = max(phones, key=lambda p: [int(n) for n in p[0].split("iOS-")[1].split("-")])
     print("%s with %s" % (name, runtime.split(".")[-1]))
     xcrun("simctl", "bootstatus", phone, "-b", timeout=900)
+    began, idle = time.time(), 0.0                       # a phone that starts for the first time is busy with itself for minutes
+    while idle < 50 and time.time() - began < 600:
+        load = subprocess.run(["top", "-l", "2", "-n", "0", "-s", "5"], stdout=subprocess.PIPE, text=True, check=True).stdout
+        idle = float(re.findall(r"([\d.]+)% idle", load)[-1])
+    print("After %d seconds this Mac is %d%% idle." % (time.time() - began, idle), flush=True)
     return phone
 
 
@@ -241,7 +246,7 @@ def print_from_ios(phone, app, address):
 def from_ios(address, folder):
     app, phone = ios_app(folder), iphone()
     try:
-        if "iOS has printed: true" not in print_from_ios(phone, app, address) or not jobs_of(address):      # it may come after the app has ended
+        if "iOS has printed: true" not in print_from_ios(phone, app, address) or not jobs_of(address, 600):      # it comes after the app has ended
             about_ios(phone)
             raise SystemExit("iOS did not print.")
     finally:
@@ -348,7 +353,8 @@ def main(phone=None):
     print("Printglot %s on %s %s, shared: %s, announced: %s" % (state["version"], platform.platform(), platform.machine(), state["shared"], state["bonjour"]))
     folder = tempfile.mkdtemp()
     out = os.path.join(folder, "printed")
-    printer = ask("POST", "/api/printers", {"uri": Path(out).as_uri() + "/", "name": NAME, "language": "pwg", "duplex": True, "color": True})
+    printer = ask("POST", "/api/printers", {"uri": Path(out).as_uri() + "/", "name": NAME, "language": "pwg", "duplex": True, "color": True,
+                                            "media": "letter", "media_ready": ["a4", "4x6"]})
     pid, address = printer["id"], printer["address"]
     try:
         if phone:
@@ -363,9 +369,11 @@ def main(phone=None):
         pages = [n for f in files for n in look(str(f))]
         two_sided = [struct.unpack_from(">I", f.read_bytes(), 4 + 272)[0] == 1 for f in files]
         print("%d files with the pages %s, two-sided: %s" % (len(files), pages, two_sided))
-        if pages != ([1, 2] if phone else [1, 2, 1, 2]) or not all(two_sided):
+        both = phone is not from_ios                         # Apple's print(to:) takes one side only, and says so
+        if pages != ([1, 2] if phone else [1, 2, 1, 2]) or any(t != both for t in two_sided):
             raise SystemExit("That is not what was printed.")
-        print("Right: %s of two pages, on both sides, in color and the right way up." % ("one copy" if phone else "two copies"))
+        print("Right: %s of two pages, on %s, in color and the right way up." % (
+            "one copy" if phone else "two copies", "both sides" if both else "one side"))
     except BaseException:
         print("What Printglot noted:", *ask("GET", "/api/log")["lines"], sep="\n    ", flush=True)
         raise

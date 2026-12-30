@@ -28,7 +28,6 @@ struct PrintCheck: App {
     let info = UIPrintInfo.printInfo()
     info.jobName = "From iOS"
     info.outputType = .general
-    info.duplex = .longEdge
     let job = UIPrintInteractionController.shared
     job.delegate = steps
     job.printInfo = info
@@ -47,6 +46,16 @@ struct PrintCheck: App {
 
 /// Says how far iOS has come.
 final class Steps: NSObject, UIPrintInteractionControllerDelegate {
+    func printInteractionController(_ controller: UIPrintInteractionController, choosePaper papers: [UIPrintPaper]) -> UIPrintPaper {
+        let best = UIPrintPaper.bestPaper(forPageSize: CGSize(width: 595, height: 842), withPapersFrom: papers)
+        print("iOS offers paper of \(papers.map { size($0) }.joined(separator: ", ")), and the app takes \(size(best))")
+        return best
+    }
+
+    func size(_ paper: UIPrintPaper) -> String {
+        "\(Int((paper.paperSize.width / 72 * 25.4).rounded())) x \(Int((paper.paperSize.height / 72 * 25.4).rounded())) mm"
+    }
+
     func printInteractionControllerWillStartJob(_ controller: UIPrintInteractionController) {
         print("iOS starts the job")
     }

@@ -331,12 +331,12 @@ def test_the_print_folder_keeps_watching_and_prints_once(tmp_path, monkeypatch):
         monkeypatch.setattr(intake.shutil, "move", lambda a_, b_: (_ for _ in ()).throw(PermissionError("in use")))
         (watched / "held.txt").write_text("one page\n")
         deadline = time.time() + 30
-        while not list(out.glob("*")) and time.time() < deadline:
+        while not any("could not be moved" in line for line in a.lines) and time.time() < deadline:
             time.sleep(0.1)
+        assert any("could not be moved" in line for line in a.lines)
         time.sleep(1.5)                              # thirty more looks at the folder
         assert taken == ["held.txt"], taken          # it used to print again every two seconds, for ever
         assert len(list(out.glob("*"))) == 1
-        assert any("could not be moved" in line for line in a.lines)
         # a file that vanishes while it is being looked at used to end the watch for good
         monkeypatch.setattr(intake.shutil, "move", real_move)
 

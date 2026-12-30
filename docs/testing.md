@@ -88,13 +88,14 @@ Mac it uses `sudo` to add the queue.
 
 Phones have no such queue, so there the same document takes another way. The service has to run with `--share`:
 
-- `--ios`, on a Mac with Xcode: a small app in Apple's iPhone simulator prints it with the AirPrint that is part of iOS.
+- `--ios`, on a Mac with Xcode: a small app in Apple's iPhone simulator prints it with the AirPrint that is part of iOS. It prints on
+  one side, because Apple allows no more to an app that does not ask the person. The first start of a simulator takes minutes.
 - `--android`, with an Android emulator running: it is shared with the print service that is part of Android, whose buttons the program
   presses. An emulator knows its computer as 10.0.2.2, so allow that name first: `printglot setting allowed_hosts 10.0.2.2`.
 
 The checks on GitHub do this on Windows, macOS and Ubuntu, twice each: with Printglot installed from the source, and from the download
 that `scripts/build_standalone.py` makes, this time for one computer only. So they try the installers as well. They also print from
-both phones.
+both phones, with iOS 26, iOS 18 and Android 15.
 
 Windows Server lacks the Internet Printing Client, which Windows 10 and 11 have from the start. Add it with
 `Install-WindowsFeature Internet-Print-Client` and restart the print spooler. On Windows Server 2025 the command from the control page
@@ -117,10 +118,12 @@ Everything above runs without a printer. These are the gaps it leaves, in the or
 2. **A real phone.** Apple's simulator and Android's emulator were both told the printer's address. That a phone finds the
    printer by itself, over Wi-Fi, has not been tried. The searches of Windows, macOS and Linux do find it.
 3. **Other kinds of Windows.** The checks use Windows 11 and Windows Server 2025. Windows 10 has not been tried, and COM and LPT
-   ports only under Wine. If a Windows refuses to add the printer, one thing to try is `printglot setting announce_mopria yes`, which
-   gives the same signal as a Mopria certified printer. Then remove the printer in Windows and add it again. Use this only to find
-   out whether that signal is what Windows was missing, and switch it off again with `printglot setting announce_mopria no`.
-   Printglot is not certified, so a release must never announce it.
+   ports only under Wine. Windows protected print mode is open too: with its policy set, Windows 11 still added the printer and
+   printed, but nothing showed that the mode was really on.
+   If a Windows refuses to add the printer, one thing to try is `printglot setting announce_mopria yes`, which gives the same signal
+   as a Mopria certified printer. Then remove the printer in Windows and add it again. Use this only to find out whether that signal
+   is what Windows was missing, and switch it off again with `printglot setting announce_mopria no`. Printglot is not certified, so a
+   release must never announce it.
 4. **USB and Bluetooth.** The code follows each system's documented interface. No USB or Bluetooth printer was attached.
    Bluetooth Low Energy ran against a stand-in for the radio library and for the printers. That shows the right bytes go to the
    right channel in the right order, not that a radio link holds.
