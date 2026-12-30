@@ -27,6 +27,7 @@ Tests whose tools are missing are skipped, and pytest says which. On an Ubuntu 2
 | `cups-backend-bjnp` | our stand-in for a Canon network printer, by sending it a job from somebody else's program | your package manager |
 | `obexpushd`, `pyftpdlib` | Bluetooth object push and FTP, with somebody else's receiver | your package manager, `pip` |
 | net-snmp | SNMP queries | your package manager |
+| `avahi-daemon` and CUPS's `ippfind` | whether the search that Linux programs use finds Printglot's printers; Windows and macOS have their own | your package manager |
 | Samba | printing to a Windows share | set `SMB_PRINTER` and `SMB_OUTPUT`, see `tests/test_bench.py` |
 | a Windows PC where tests may add printers | print queues and drivers of Windows | set `WINDOWS_BENCH=1` and run as administrator |
 | Wine with Windows Python | COM and LPT ports, and the Windows code without Windows | set `WINE_PYTHON` and `WINE_PREFIX`, see `tests/test_bench.py` |
@@ -92,7 +93,12 @@ Phones have no such queue, so there the same document takes another way. The ser
   presses. An emulator knows its computer as 10.0.2.2, so allow that name first: `printglot setting allowed_hosts 10.0.2.2`.
 
 The checks on GitHub do this on Windows, macOS and Ubuntu, twice each: with Printglot installed from the source, and from the download
-that `scripts/build_standalone.py` makes. So they try the installers as well. They also print from both phones.
+that `scripts/build_standalone.py` makes, this time for one computer only. So they try the installers as well. They also print from
+both phones.
+
+Windows Server lacks the Internet Printing Client, which Windows 10 and 11 have from the start. Add it with
+`Install-WindowsFeature Internet-Print-Client` and restart the print spooler. On Windows Server 2025 the command from the control page
+then ends with a complaint about a parameter. The printer is there all the same, and prints.
 
 ## The evidence file
 
@@ -108,15 +114,13 @@ Everything above runs without a printer. These are the gaps it leaves, in the or
 
 1. **Any physical printer.** Start with the one you have: add it, print the test page, and fill in the
    [test sheet](test-sheet.md).
-2. **Windows itself.** The service, print queues, drivers, COM and LPT ports were run with a Windows Python under Wine.
-   The installer has not been run on Windows, and whether Windows 10 and 11 accept Printglot as an IPP printer has not
-   been tried. Microsoft says its driverless printing is designed for Mopria certified printers. If Windows refuses, one
-   thing to try is `printglot setting announce_mopria yes`, which gives the same signal a certified printer gives. Then
-   remove the printer in Windows and add it again. Use this only to find out whether that signal is what Windows was
-   missing, and switch it off again with `printglot setting announce_mopria no`. Printglot is not certified, so a
-   release must never announce it.
-3. **iPhone, iPad, Mac and Android.** The announcements match what they look for, but none has been tried. Neither has
-   the installer on a Mac.
+2. **A real phone.** Apple's simulator and Android's emulator were both told the printer's address. That a phone finds the
+   printer by itself, over Wi-Fi, has not been tried. The searches of Windows, macOS and Linux do find it.
+3. **Other kinds of Windows.** The checks use Windows 11 and Windows Server 2025. Windows 10 has not been tried, and COM and LPT
+   ports only under Wine. If a Windows refuses to add the printer, one thing to try is `printglot setting announce_mopria yes`, which
+   gives the same signal as a Mopria certified printer. Then remove the printer in Windows and add it again. Use this only to find
+   out whether that signal is what Windows was missing, and switch it off again with `printglot setting announce_mopria no`.
+   Printglot is not certified, so a release must never announce it.
 4. **USB and Bluetooth.** The code follows each system's documented interface. No USB or Bluetooth printer was attached.
    Bluetooth Low Energy ran against a stand-in for the radio library and for the printers. That shows the right bytes go to the
    right channel in the right order, not that a radio link holds.

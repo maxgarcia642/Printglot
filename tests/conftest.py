@@ -60,13 +60,22 @@ def pytest_addoption(parser):
                      help="if every test passes, save what checked each language, for scripts/make_coverage.py")
 
 
+def this_system():
+    """The name that a Linux gives itself, or something like Windows-11 or macOS-26.7.3."""
+    try:
+        with open("/etc/os-release", encoding="utf-8") as f:
+            return dict(line.strip().split("=", 1) for line in f if "=" in line)["PRETTY_NAME"].strip('"')
+    except (OSError, LookupError):
+        return platform.platform(terse=True)
+
+
 def pytest_sessionfinish(session, exitstatus):
     path = session.config.getoption("--write-evidence")
     if path and exitstatus == 0:
         stats = session.config.pluginmanager.get_plugin("terminalreporter").stats
         system = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
         if "deselected" not in stats and all(map(os.path.isdir, session.config.args)):       # these were all the tests there are
-            record("tests:" + system, "%s, Python %s" % (platform.platform(terse=True), platform.python_version()),
+            record("tests:" + system, "%s, Python %s" % (this_system(), platform.python_version()),
                    "%d passed, %d skipped for want of a tool or a system" % (len(stats.get("passed", [])), len(stats.get("skipped", []))), "tests")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(EVIDENCE, f, indent=1, sort_keys=True)

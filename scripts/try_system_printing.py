@@ -1,7 +1,8 @@
 """Prints through this computer's own print system, as any program does, and looks at what comes out.
 
     python scripts/try_system_printing.py              through a print queue of Windows, macOS or CUPS
-    python scripts/try_system_printing.py --ios        from an app in Apple's iPhone simulator, on a Mac with Xcode
+    python scripts/try_system_printing.py --ios        from an app in Apple's iPhone simulator, on a Mac with Xcode;
+                                                       CHECK_IOS=18 takes that version instead of the newest
     python scripts/try_system_printing.py --android    from an Android emulator that is running
 
 Printglot has to be running.  This gives it a printer that saves files, has Windows, macOS or CUPS set up a queue for
@@ -34,6 +35,7 @@ SERVICE = "http://localhost:8631"
 NAME = "System check"
 BEGAN = time.time()
 RED, BLUE = (220, 0, 0), (0, 0, 220)
+A4 = (827, 1169)                                             # at 100 dots per inch
 
 # Two pages: a red mark at the top left of the first, a blue one at the bottom right of the second.
 FROM_WINDOWS = r"""
@@ -147,11 +149,11 @@ def jobs_of(address, seconds=180):
     return jobs
 
 
-def document(path):
-    pages = []
+def document(path, size=A4):
+    pages, (across, down) = [], (size[0] // 8, size[1] // 8)
     for color, corner in ((RED, 1), (BLUE, 5)):
-        page = Image.new("RGB", (827, 1169), "white")        # A4 at 100 dots per inch
-        page.paste(color, (103 * corner, 146 * corner, 103 * corner + 206, 146 * corner + 292))
+        page = Image.new("RGB", size, "white")
+        page.paste(color, (across * corner, down * corner, across * (corner + 2), down * (corner + 2)))
         pages.append(page)
     pages[0].save(path, save_all=True, append_images=pages[1:], resolution=100)
 
@@ -192,10 +194,12 @@ def from_cups(address, pid, folder):
         run("sudo", "lpadmin", "-x", pid)
 
 
-def from_ios(address, folder):
+def xcrun(*command, **more):
+    return run("xcrun", *command, stdout=subprocess.PIPE, text=True, **more).stdout.strip()
+
+
+def ios_app(folder):
     """iOS has no driver to install and no command to print with, so a small app does it."""
-    def xcrun(*command, **more):
-        return run("xcrun", *command, stdout=subprocess.PIPE, text=True, **more).stdout.strip()
     app = os.path.join(folder, "PrintCheck.app")
     os.mkdir(app)
     document(os.path.join(app, "document.pdf"))
@@ -209,23 +213,45 @@ def from_ios(address, folder):
           platform.machine() + "-apple-ios17.0-simulator", "-sdk", xcrun("--sdk", "iphonesimulator", "--show-sdk-path"),
           "-o", os.path.join(app, "PrintCheck"), source)
     run("codesign", "--force", "--sign", "-", app)
+    return app
+
+
+def iphone():
+    """Starts an iPhone simulator."""
     known = json.loads(xcrun("simctl", "list", "-j", "devices", "available"))["devices"]
-    phones = [(runtime, d["name"], d["udid"]) for runtime in known if ".iOS-" in runtime for d in known[runtime] if "iPhone" in d["name"]]
+    phones = [(runtime, d["name"], d["udid"]) for runtime in known if ".iOS-" + os.environ.get("CHECK_IOS", "") in runtime
+              for d in known[runtime] if "iPhone" in d["name"]]
     if not phones:
-        raise SystemExit("There is no iPhone simulator here.")
+        raise SystemExit("There is no such iPhone simulator here, only %s." % ", ".join(known))
     runtime, name, phone = max(phones, key=lambda p: [int(n) for n in p[0].split("iOS-")[1].split("-")])
     print("%s with %s" % (name, runtime.split(".")[-1]))
     xcrun("simctl", "bootstatus", phone, "-b", timeout=900)
+    return phone
+
+
+def print_from_ios(phone, app, address):
+    """What the app says about it."""
+    xcrun("simctl", "install", phone, app)
+    said = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", phone, "io.github.printglot.check"], stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, timeout=900, env=dict(os.environ, SIMCTL_CHILD_CHECK_ADDRESS=address)).stdout
+    print(said, flush=True)
+    return said
+
+
+def from_ios(address, folder):
+    app, phone = ios_app(folder), iphone()
     try:
-        xcrun("simctl", "install", phone, app)
-        said = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", phone, "io.github.printglot.check"], stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, text=True, timeout=900, env=dict(os.environ, SIMCTL_CHILD_CHECK_ADDRESS=address)).stdout
-        print(said, flush=True)
-        if "iOS has printed: true" not in said or not jobs_of(address):      # iOS may send the job only after the app has ended
+        if "iOS has printed: true" not in print_from_ios(phone, app, address) or not jobs_of(address):      # it may come after the app has ended
             about_ios(phone)
             raise SystemExit("iOS did not print.")
     finally:
         xcrun("simctl", "shutdown", phone)
+
+
+# What the phone's log says about printing.
+IOS_LOG = ('subsystem == "com.apple.printing" OR (process CONTAINS[c] "print" AND process != "PrintCheck")'
+           ' OR (process == "PrintCheck" AND (messageType == error OR messageType == fault))'
+           ' OR (process IN {"SpringBoard", "runningboardd"} AND eventMessage CONTAINS "io.github.printglot.check" AND eventMessage CONTAINS[c] "terminat")')
 
 
 def about_ios(phone):
@@ -243,10 +269,8 @@ def about_ios(phone):
         except (ValueError, LookupError, TypeError, AttributeError):         # another kind of report
             print(text[:5000])
     print("---- the phone's log")
-    wanted = ('process == "printd" OR (process == "PrintCheck" AND (eventMessage CONTAINS[c] "print" OR messageType == error OR messageType == fault))'
-              ' OR (process IN {"SpringBoard", "runningboardd"} AND eventMessage CONTAINS "io.github.printglot.check" AND eventMessage CONTAINS[c] "terminat")')
     lines = subprocess.run(["xcrun", "simctl", "spawn", phone, "log", "show", "--last", "5m", "--info", "--debug", "--style", "compact",
-                            "--predicate", wanted], capture_output=True, text=True, errors="replace").stdout.splitlines()
+                            "--predicate", IOS_LOG], capture_output=True, text=True, errors="replace").stdout.splitlines()
     print(*[line[:400] for line in lines[-250:]], sep="\n", flush=True)
 
 
@@ -279,6 +303,7 @@ def from_android(address, folder):
     paper = os.path.join(folder, "check.pdf")
     document(paper)
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")     # "... isn't responding", on a slow computer
+    adb("shell", "until touch /sdcard/Download/check.pdf; do sleep 1; done")     # the storage comes a little later than the phone
     adb("push", paper, "/sdcard/Download/check.pdf")
     adb("shell", "content call --uri content://media --method scan_file --arg /sdcard/Download/check.pdf")
     row = adb("shell", "content query --uri content://media/external/file --projection _id --where \"_display_name='check.pdf'\"")

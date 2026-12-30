@@ -218,12 +218,16 @@ class CanonPrinter:
     ID = b"MFG:Canon;CMD:BJRaster3,NCCe,IVEC;MDL:MX920 series;CLS:PRINTER;DES:Canon MX920 series;"
 
     def __init__(self):
-        self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.udp.bind(("127.0.0.1", 0))
-        self.port = self.udp.getsockname()[1]
-        self.tcp = socket.socket()
-        self.tcp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.tcp.bind(("127.0.0.1", self.port))
+        self.port = 0
+        while not self.port:                                 # Windows keeps some numbers for itself, not the same ones for both
+            self.udp, self.tcp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), socket.socket()
+            self.udp.bind(("127.0.0.1", 0))
+            try:
+                self.tcp.bind(self.udp.getsockname())
+                self.port = self.udp.getsockname()[1]
+            except OSError:
+                self.udp.close()
+                self.tcp.close()
         self.tcp.listen(2)
         self.data, self.busy, self.closed, self.job, self.sizes, self.stop, self.short = b"", 0, 0, b"", [], False, 0
         for f in (self._udp, self._tcp):

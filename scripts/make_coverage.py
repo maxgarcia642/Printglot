@@ -50,13 +50,12 @@ NAMES = {"tests:windows": "The whole test suite on Windows", "tests:macos": "The
 def checks(key):
     """(what checked it, strongest first; how strong: 2 other software, 1 proven decoder, 0 own decoder)"""
     entries = sorted(evidence.get(key, []), key=best_first, reverse=True)
-    seen = []
+    seen = {}
     for e in entries:
         text = "%s: %s" % (e["checked_with"], e["result"])
-        text = text[0].upper() + text[1:] + ("" if e["version"] == __version__ else " (version %s)" % e["version"])
-        if text not in seen:
-            seen.append(text)
-    return seen, strength(entries[0]) if entries else 0
+        seen.setdefault(text[0].upper() + text[1:], e["version"])        # the newest, if several say the same
+    texts = [text + ("" if version == __version__ else " (version %s)" % version) for text, version in seen.items()]
+    return texts, strength(entries[0]) if entries else 0
 
 
 def strength(e):

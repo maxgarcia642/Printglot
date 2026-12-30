@@ -61,10 +61,11 @@ Since macOS 15, a Mac asks whether Printglot, or Python, may find devices on you
 no network printers, and phones do not find yours. The switch is under System Settings, Privacy & Security, Local Network.
 
 **Without Python.** The [checks](https://github.com/maxgarcia642/Printglot/actions/workflows/ci.yml) also make downloads that bring
-their own Python: for Windows, for Macs with Apple or Intel processors, and for Linux on PCs and on ARM computers such as the Raspberry
-Pi. Open the newest run and look under Artifacts. GitHub wants you to be signed in for that. Unpack the file, then double-click
-`install.cmd` on Windows, or run `sh scripts/install.sh` in the new folder on the others. They need Windows 10, macOS 14, or a Linux
-from 2024 (Ubuntu 24.04, Debian 13) or later. The downloads are not signed, so Windows asks whether you trust them.
+their own Python: for Windows on PCs and on ARM laptops, for Macs with Apple or Intel processors, and for Linux on PCs and on ARM
+computers such as the Raspberry Pi. Open the newest run and look under Artifacts. GitHub wants you to be signed in for that. Unpack
+the file, then double-click `install.cmd` on Windows, or run `sh scripts/install.sh` in the new folder on the others. They need
+Windows 10, macOS 14, or a Linux from 2024 (Ubuntu 24.04, Debian 13) or later. The downloads are not signed, so Windows asks whether
+you trust them.
 
 ## Print your first page
 
@@ -105,8 +106,8 @@ Add-Printer -IppURL "http://localhost:8631/ipp/print/officejet"
 ```
 
 If the printer is connected by USB instead, Printglot uses `pcl3gui2`, with the settings HP's own Linux driver
-has for this model. If Windows refuses to add the printer, use the control page or a [print folder](docs/printers.md#other-ways-to-send-jobs)
-and see [docs/testing.md](docs/testing.md#what-still-needs-a-real-machine), because step 4 has not been tried on a real PC.
+has for this model. The checks try step 4 on Windows 11 after every change, with a printer that only saves its pages. If your
+Windows refuses to add the printer all the same, use the control page or a [print folder](docs/printers.md#other-ways-to-send-jobs).
 
 ## How it works
 
