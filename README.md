@@ -87,8 +87,8 @@ printglot print report.pdf --printer office --sides 2 --copies 3
 
 The phone has to be on the same network as the computer that runs Printglot.
 
-- **iPhone and iPad:** open a photo or document, tap Share, then Print. Your printers are listed like any AirPrint printer. It
-  offers only paper that is loaded, and picks the size that fits. Tick what you have loaded in the printer's settings.
+- **iPhone and iPad:** open a photo or document, tap Share, then Print. Your printers are listed like any AirPrint printer. The
+  phone offers only paper that is loaded, and picks the size that fits. So tick what you have loaded in the printer's settings.
 - **Android:** choose Print from the app's menu. The print service that is part of Android finds them.
 - **Any phone, with nothing to set up:** every printer on the control page has a QR code, and prints it as a sign to hang beside the
   printer. Whoever scans it gets a page that prints photos and documents from the browser, and shows how the job is doing.
