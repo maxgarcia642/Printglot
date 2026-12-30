@@ -21,7 +21,7 @@ from . import codec as c
 
 PRINT_JOB, VALIDATE_JOB, CANCEL_JOB, GET_JOB, GET_PRINTER, IDENTIFY = 0x2, 0x4, 0x8, 0x9, 0xB, 0x3C
 _FINAL = {7: "canceled", 8: "aborted", 9: "completed"}
-_REASONS = {
+REASONS = {
     "media-empty": "The printer is out of paper.", "media-needed": "The printer needs paper loaded.",
     "media-jam": "Paper is jammed in the printer.", "toner-empty": "The printer is out of toner.",
     "marker-supply-empty": "The printer is out of ink or toner.", "door-open": "A door on the printer is open.",
@@ -34,8 +34,8 @@ _REASONS = {
 def explain(reasons: Iterable[str]) -> str:
     for r in reasons:
         r = re.sub(r"-(error|warning|report)$", "", str(r))
-        if r in _REASONS:
-            return _REASONS[r]
+        if r in REASONS:
+            return REASONS[r]
     return ""
 
 
@@ -167,6 +167,7 @@ class IppClient:
         self.pin, self.seen_pin, self.timeout = pin, None, timeout
         self.version = (2, 0)
         self.http = 11                           # the version of HTTP in the printer's last answer: 10 or 11
+        self.whole = False                       # it has to know the length of a job first, as some older printers do
         self._id = 0
 
     def _connect(self):
@@ -298,19 +299,21 @@ class IppClient:
                 ctx.why = lambda: None               # this one talks to one computer at a time
                 return None
         ctx.why = why
-        whole = caps.get("http") == "1.0"            # some older printers cannot take a job of unknown length
+        self.whole = self.whole or caps.get("http") == "1.0"
+        before = ctx.sent                            # with earlier copies
         while True:
+            ctx.sent = before
             msg = self.message(PRINT_JOB, *op)
             if ticket:
                 msg.groups.append(ticket)
-            if not whole:
+            if not self.whole:
                 try:
                     r = self.call(msg, chunks_again(), None, ctx)
                 except HttpStatus as e:
                     if e.status not in (400, 411, 413, 417, 501, 505):
                         raise
-                    whole, ctx.sent = True, 0
-            if whole:
+                    self.whole, ctx.sent = True, before
+            if self.whole:
                 with tempfile.TemporaryFile() as f:
                     for b in chunks_again():
                         ctx.check()

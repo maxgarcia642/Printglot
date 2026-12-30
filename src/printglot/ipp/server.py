@@ -23,7 +23,9 @@ from ..media import SIZES, Media, from_size, lookup, lookup_all
 from ..page import LONG_EDGE, ONE_SIDED, SHORT_EDGE, JobOptions
 from ..render import JPEG, OCTET, OFFICE_TYPES, PDF, PNG, PWG, TEXT, URF, find_program, sniff
 from ..spool import STOPPED, Job, Spooler
+from ..transports.base import STOPPED as STUCK
 from . import codec as c
+from .client import REASONS
 
 OK, OK_IGNORED = 0x0000, 0x0001
 BAD_REQUEST, FORBIDDEN, NOT_POSSIBLE, NOT_FOUND, TOO_LARGE, BAD_FORMAT, BAD_VALUES, BAD_CHARSET, BAD_COMPRESSION, \
@@ -50,6 +52,8 @@ COLOR_MODES = ("auto", "color", "monochrome")
 SCALINGS = ("auto", "auto-fit", "fill", "fit", "none")
 MEDIA_TYPES = ("stationery", "stationery-lightweight", "photographic", "photographic-glossy", "labels", "envelope")
 KINDS = ("document", "envelope", "label", "large-format", "photo", "postcard", "receipt")
+# What can be wrong with the printer behind this one while a job is on its way, for the phone or computer that sent the job.
+TROUBLE = dict({said: word + "-error" for word, said in REASONS.items()}, **{STUCK: "other-error"})
 
 
 def default_paper() -> str:
@@ -637,6 +641,8 @@ class IppService:
         j = self.spooler.busy(p.id)
         if j and j.state == STOPPED:
             return 5, "connecting-to-device", j.told(p) or "Not answering."
+        if j and j.message in TROUBLE:
+            return 5, TROUBLE[j.message], j.message
         if j:
             return 4, "none", j.told(p) or "Printing."
         return (3, "none", "Ready.") if p.accepting else (5, "paused", "Not accepting jobs.")

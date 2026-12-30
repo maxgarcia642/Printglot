@@ -480,7 +480,7 @@ def test_ipp_printers_with_no_standard_format(monkeypatch, formats, model, langu
     caps = {"formats": formats, "urf": [], "make_model": model, "sides": ["one-sided"], "location": "", "device_id": {}}
 
     class Client:
-        seen_pin = None
+        seen_pin, http = None, 11
 
         def __init__(self, uri):
             self.attributes = lambda: {}

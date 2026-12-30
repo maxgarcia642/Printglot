@@ -23,6 +23,7 @@ from printglot.discovery import identify
 from printglot.errors import Canceled, PrintglotError, SendFailed, Unreachable
 from printglot.httpd import _Body
 from printglot.ipp import codec as c
+from printglot.ipp.client import IppClient
 from printglot.page import JobOptions
 from printglot.transports import Sending, base, open_transport, ports
 from printglot.transports.base import STOPPED
@@ -169,6 +170,13 @@ def takes(p, k, headers, body, stop=lambda: None, last_stop=lambda: None):
     p.answer(k)
 
 
+def rest(body):
+    doc = bytearray()
+    while not body.done:
+        doc += body.read(65536)
+    return bytes(doc)
+
+
 def busy(p, k, headers, body):
     """It says so as soon as it knows what is wanted, and reads no further."""
     k.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
@@ -242,6 +250,27 @@ def test_an_ipp_printer_that_cannot_take_a_job_of_unknown_length(ipp_printer, re
     assert user.ctx.sent == len(WHOLE) and not user.said
 
 
+def test_an_old_ipp_printer_is_asked_only_once_for_several_copies(ipp_printer):
+    """It turns down a job of unknown length, and then IPP 2.0.  What it cannot do is remembered until the last copy is out."""
+    versions = []
+
+    def old(p, k, headers, body):
+        if body.chunked:
+            p.asked.append("411")
+            return k.sendall(b"HTTP/1.1 411 Length Required\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        versions.append(c.read(body).version)
+        doc = rest(body)
+        if versions[-1] == (2, 0):
+            return p.answer(k, 0x0503)
+        p.jobs.append(doc)
+        p.answer(k)
+    p, user = ipp_printer(old), User()
+    user.ctx.job.copies = 3
+    send(p, user)
+    assert p.asked.count("411") == 1 and versions == [(2, 0), (1, 1), (1, 1), (1, 1)]
+    assert p.jobs == [WHOLE] * 3 and user.ctx.sent == 3 * len(WHOLE)
+
+
 def test_a_printer_with_an_old_http_gets_no_job_of_unknown_length(ipp_printer):
     """There is no "chunked" in HTTP/1.0.  CUPS sends such a printer a length too."""
     p = ipp_printer(takes, version="1.0")
@@ -279,10 +308,7 @@ def test_an_ipp_printer_that_says_yes_first_and_reads_later(ipp_printer):
         c.read(body)
         p.answer(k)
         time.sleep(1)
-        doc = bytearray()
-        while not body.done:
-            doc += body.read(65536)
-        p.jobs.append(bytes(doc))
+        p.jobs.append(rest(body))
     p = ipp_printer(eager)
     send(p, User())
     end = time.monotonic() + 10
@@ -300,7 +326,7 @@ def test_an_ipp_printer_that_hangs_up(ipp_printer):
 
 
 def test_an_ipp_printer_that_never_stops_talking(ipp_printer):
-    """It gets the job all the same, and no more than a few megabytes of what it says are kept."""
+    """The job goes out all the same, and no more than a few megabytes of what it says are kept."""
     def chatty(p, k, headers, body):
         def talk():
             try:
@@ -310,12 +336,12 @@ def test_an_ipp_printer_that_never_stops_talking(ipp_printer):
             except OSError:
                 pass
         threading.Thread(target=talk, daemon=True).start()
-        takes(p, k, {}, body)
-    p = ipp_printer(chatty)
-    start = time.monotonic()
-    with pytest.raises(PrintglotError):
-        send(p, User())
-    assert time.monotonic() - start < 30 and p.jobs[0][0] == WHOLE
+        c.read(body)
+        rest(body)
+    user, start = User(), time.monotonic()
+    with pytest.raises(PrintglotError, match="not like a printer"):
+        send(ipp_printer(chatty), user)
+    assert time.monotonic() - start < 30 and user.ctx.sent == len(WHOLE)
 
 
 def test_an_ipp_printer_that_will_not_say_what_is_wrong(ipp_printer):
@@ -343,6 +369,44 @@ def test_a_job_waits_for_a_busy_ipp_printer(ipp_printer, tmp_path, sample, monke
         with open(sample, "rb") as f:
             assert j.state == 9 and [doc for doc, _ in p.jobs] == [f.read()], j.message
     finally:
+        app.stop()
+
+
+QUICK = """
+from printglot import worker
+from printglot.transports import base
+base.PATIENCE = 0.5
+worker.main()
+"""
+
+
+def test_a_phone_is_told_what_is_wrong_with_the_printer(ipp_printer, tmp_path, sample, monkeypatch):
+    """A phone sees Printglot, and not the printer behind it.  So Printglot has to say why nothing comes out, in the words of IPP."""
+    paper, real = threading.Event(), subprocess.Popen
+    monkeypatch.setattr(worker.subprocess, "Popen", lambda cmd, *a, **kw: real([cmd[0], "-c", QUICK], *a, **kw))
+    p = ipp_printer(lambda *a: takes(*a, last_stop=lambda: paper.wait(60)))
+    app = App(str(tmp_path / "home"), 0, announce=False).start()
+    try:
+        behind = app.add(p.uri, "Slow")
+        phone = IppClient("ipp://127.0.0.1:%d/ipp/print/%s" % (app.port, behind.id))
+
+        def state():
+            g = phone.attributes()
+            return g.get("printer-state"), g.get("printer-state-reasons"), g.get("printer-state-message")
+        assert state() == (3, "none", "Ready.")
+        job = app.spooler.submit_file(behind, sample, JobOptions())
+        end = time.monotonic() + 30
+        while phone.trouble() != NO_PAPER and time.monotonic() < end:
+            time.sleep(0.1)
+        assert state() == (5, "media-empty-error", NO_PAPER)
+        p.reasons = ["none"]
+        paper.set()
+        assert app.spooler.wait(job, 30).state == 9 and state() == (3, "none", "Ready.")
+        # and when the printer cannot be asked
+        monkeypatch.setattr(app.spooler, "busy", lambda printer_id: types.SimpleNamespace(state=5, message=STOPPED))
+        assert state() == (5, "other-error", STOPPED)
+    finally:
+        paper.set()
         app.stop()
 
 

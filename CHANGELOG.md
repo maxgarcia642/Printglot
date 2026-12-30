@@ -36,6 +36,8 @@ also comes as a download that needs no Python. Still checked against software on
 - An iPhone can choose any paper that is loaded. It offers only what a printer says it has, and Printglot always named one size. Now
   it also names what the printer reported when it was added, and what you tick in its settings (`printglot set office --loaded 4x6`).
 - A phone or computer that has announced a job has four minutes to send the document, no longer two. A busy phone may need them.
+- While a printer is out of paper, or stands still for another reason, the phone or computer that sent the job is told so in IPP's own
+  terms, such as `media-empty-error`. Until now it only got the sentence that the control page shows.
 
 ### Fixed
 
