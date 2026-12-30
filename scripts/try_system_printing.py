@@ -38,7 +38,25 @@ FROM_WINDOWS = r"""
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Before = @(Get-Printer | ForEach-Object Name)
-Add-Printer -IppURL $env:CHECK_ADDRESS
+
+# The first way is what the control page shows.  The others only tell what would help if that fails.
+$Address = $env:CHECK_ADDRESS
+$Other = $Address -replace '^http', 'ipp'
+$Ways = @(@{ IppURL = $Address }, @{ IppURL = $Address; Name = $env:CHECK_NAME }, @{ IppURL = $Other }, @{ IppURL = $Other; Name = $env:CHECK_NAME })
+function Add-OneWay {
+    foreach ($Way in $Ways) {
+        $How = ($Way.Keys | Sort-Object | ForEach-Object { "-$_ '$($Way[$_])'" }) -join ' '
+        try { Add-Printer @Way; return $How }
+        catch { Write-Host "Add-Printer ${How}: $($_.Exception.Message)" }
+    }
+}
+$How = Add-OneWay
+if (-not $How -and $env:CI -and (Get-Command Install-WindowsFeature -ErrorAction SilentlyContinue)) {
+    Write-Host "Now with the Internet Printing Client, an extra of Windows Server: $((Install-WindowsFeature Internet-Print-Client).ExitCode)"
+    $How = Add-OneWay
+}
+if (-not $How) { throw 'Windows added no printer.' }
+"This worked: Add-Printer $How"
 $New = Get-Printer | Where-Object { $Before -notcontains $_.Name } | Select-Object -First 1
 if (-not $New) { throw 'Windows added no printer.' }
 "Windows calls it '$($New.Name)' and uses $($New.DriverName)"
@@ -75,19 +93,21 @@ try {
 finally {
     Remove-Printer -Name $New.Name
 }
+if ($How -ne "-IppURL '$Address'") { throw 'The control page shows another command than the one that worked.' }
 """
 
 
-def ask(method, path, data=None):
+def ask(method, path, data=None, seconds=60):
     request = urllib.request.Request(SERVICE + path, None if data is None else json.dumps(data).encode(), {"X-Printglot": "1"}, method=method)
-    with urllib.request.urlopen(request, timeout=60) as answer:
+    with urllib.request.urlopen(request, timeout=seconds) as answer:
         return json.load(answer)
 
 
 def wait_for_service():
-    for _ in range(60):
+    end = time.time() + 120
+    while time.time() < end:
         try:
-            return ask("GET", "/api/state")
+            return ask("GET", "/api/state", seconds=10)
         except OSError:                                      # it has only just been started
             time.sleep(1)
     raise SystemExit("Printglot does not answer at %s." % SERVICE)
@@ -95,7 +115,11 @@ def wait_for_service():
 
 def run(*command, **more):
     print("$", " ".join(command), flush=True)
-    return subprocess.run(command, check=True, **more)
+    try:
+        return subprocess.run(command, check=True, **more)
+    except subprocess.SubprocessError as e:                  # it failed, or took too long
+        print(e.stdout or "", flush=True)
+        raise
 
 
 def document(path):
@@ -112,7 +136,7 @@ def from_windows(address, folder, out):
     with open(script, "w", encoding="ascii") as f:
         f.write(FROM_WINDOWS)
     run("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script,
-        env=dict(os.environ, CHECK_ADDRESS=address, CHECK_FOLDER=out))
+        env=dict(os.environ, CHECK_ADDRESS=re.sub("^ipp", "http", address), CHECK_NAME=NAME, CHECK_FOLDER=out))
 
 
 def from_cups(address, pid, folder):
@@ -260,6 +284,9 @@ def main(phone=None):
         if pages != ([1, 2] if phone else [1, 2, 1, 2]) or not all(two_sided):
             raise SystemExit("That is not what was printed.")
         print("Right: %s of two pages, on both sides, in color and the right way up." % ("one copy" if phone else "two copies"))
+    except BaseException:
+        print("What Printglot noted:", *ask("GET", "/api/log")["lines"], sep="\n    ", flush=True)
+        raise
     finally:
         ask("DELETE", "/api/printers/" + pid)
 

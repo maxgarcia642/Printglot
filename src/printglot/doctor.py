@@ -43,8 +43,10 @@ def computer(settings: str) -> Iterator[Tuple[str, str]]:
             yield NOTE, "Borrowed drivers: install CUPS to use existing open drivers for host-based printers (optional)"
         if sys.platform.startswith("linux") and not os.access("/dev/usb", os.F_OK):
             yield NOTE, "USB: no USB printer is connected right now"
-        if sys.platform == "darwin" and not importlib.util.find_spec("usb"):
-            yield NOTE, "USB: to reach a printer that macOS has no queue for, run  %s" % how_to_add("pyusb libusb-package")
+        if sys.platform == "darwin":
+            if not importlib.util.find_spec("usb"):
+                yield NOTE, "USB: to reach a printer that macOS has no queue for, run  %s" % how_to_add("pyusb libusb-package")
+            yield NOTE, "Network: on macOS 15 or later, System Settings, Privacy & Security, Local Network has to allow Printglot or Python"
     if shutil.which("ufw") or os.name == "nt":
         yield NOTE, "Sharing: allow port 8631 (TCP) and 5353 (UDP) through the firewall if phones cannot see the printers"
 

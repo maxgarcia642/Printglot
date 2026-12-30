@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 from .. import __version__
 from ..deviceid import best_language, clean, parse
-from ..errors import PrintglotError, SendFailed, Unreachable
+from ..errors import CHECK, PrintglotError, SendFailed, Unreachable
 from ..page import ONE_SIDED, JobOptions
 from . import codec as c
 
@@ -67,7 +67,7 @@ class IppClient:
         except ssl.SSLError:
             raise Unreachable("The printer at %s does not offer a secure connection Printglot can use." % self.host)
         except OSError:
-            raise Unreachable("The printer at %s is not answering. Check that it is on and connected." % self.host)
+            raise Unreachable("The printer at %s is not answering. %s" % (self.host, CHECK))
         if self.secure:
             self.seen_pin = hashlib.sha256(conn.sock.getpeercert(True) or b"").hexdigest()
             if self.pin and self.pin != self.seen_pin:

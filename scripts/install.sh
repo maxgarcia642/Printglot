@@ -128,6 +128,9 @@ fi
 echo
 if [ "$started" = yes ]; then
     echo "Printglot is running, and starts again when you log in."
+    if [ "$system" = Darwin ]; then
+        echo "If the Mac asks whether Printglot or Python may find devices on your local network, allow it."
+    fi
 else
     echo "Printglot is installed, but this system did not start it. Start it with: $command_link serve $share"
 fi

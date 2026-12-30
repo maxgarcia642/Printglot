@@ -12,7 +12,7 @@ import time
 from typing import Dict, List, NamedTuple, Optional
 
 from ..deviceid import parse
-from ..errors import SendFailed, Unreachable
+from ..errors import CHECK, SendFailed, Unreachable
 from .base import Sending, Transport, pieces
 from .network import connect
 
@@ -65,7 +65,7 @@ def ask(host: str, command: int, port: int = PORT, session: int = 0, data: bytes
                         return r
             except OSError:
                 continue
-    raise Unreachable("The Canon printer at %s is not answering. Check that it is on and connected." % host)
+    raise Unreachable("The Canon printer at %s is not answering. %s" % (host, CHECK))
 
 
 def nearby(seconds: float = 1.5) -> List[Dict[str, object]]:

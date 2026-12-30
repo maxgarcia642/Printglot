@@ -1,4 +1,9 @@
 """Errors that carry a plain-language message for the person printing."""
+import sys
+
+# For a printer that does not answer.  Since macOS 15, a program that starts at login needs the user's permission for the network.
+CHECK = "Check that it is on and connected." + (
+    " On macOS 15 or later, also check that System Settings, Privacy & Security, Local Network allows Printglot or Python." if sys.platform == "darwin" else "")
 
 
 class PrintglotError(Exception):

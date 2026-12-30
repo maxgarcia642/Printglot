@@ -12,7 +12,7 @@ import time
 from typing import Dict, Iterable, Optional
 
 from ..deviceid import clean, parse
-from ..errors import PrintglotError, SendFailed, Unreachable
+from ..errors import CHECK, PrintglotError, SendFailed, Unreachable
 from ..talk import in_turns
 from .base import Sending, Transport, pieces
 
@@ -23,8 +23,7 @@ def connect(host: str, port: int, timeout: float = 8.0) -> socket.socket:
     except socket.gaierror:
         raise Unreachable("The name %s was not found on the network." % host)
     except (OSError, socket.timeout):
-        raise Unreachable("The printer at %s (port %d) is not answering. Check that it is on and connected."
-                          % (host, port))
+        raise Unreachable("The printer at %s (port %d) is not answering. %s" % (host, port, CHECK))
 
 
 def push(sock: socket.socket, chunks: Iterable[bytes], ctx: Sending) -> None:

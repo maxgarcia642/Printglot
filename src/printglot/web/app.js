@@ -180,7 +180,7 @@ function steps(which, p) {
   const find = "Choose " + p.name + " when it shows up.";
   return {
     win32: [["Open Settings, then Bluetooth & devices, then Printers & scanners."], ["Choose Add device. ", find],
-      ["If it does not show up, open PowerShell and run this:", copyable('Add-Printer -IppURL "' + address + '"')]],
+      ["If it does not show up, open PowerShell and run this:", copyable('Add-Printer -IppURL "' + address.replace(/^ipp/, "http") + '"')]],
     darwin: [["Open System Settings, then Printers & Scanners."], ["Choose Add Printer, Scanner, or Fax. ", find],
       ["If it does not show up, open the IP tab. Enter ", h("code", {}, m[2] || ""), " as the address, choose AirPrint or IPP as the protocol, and enter ",
         h("code", {}, m[3] || ""), " as the queue."]],

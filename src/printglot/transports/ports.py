@@ -338,7 +338,7 @@ class File(Transport):
         self.path = a.plain
         if os.name == "nt":
             self.path = re.sub(r"^/+([A-Za-z]:)", r"\1", self.path)
-        if not self.path or not os.path.isabs(self.path):
+        if not (os.path.isabs(self.path) or self.path.startswith(("/", "\\"))):      # on Windows, "/x" is a folder on the current drive
             raise PrintglotError("A file address needs a full path, for example file:///home/me/prints/")
 
     def send(self, chunks, ctx):

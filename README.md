@@ -57,6 +57,9 @@ this computer, add `-ThisComputerOnly` on Windows or `--local` elsewhere. To upg
 folder: your printers stay in the list. To remove Printglot, run it with `-Uninstall` or `--uninstall`. To try it
 without installing anything permanently, run `pip install .` and then `printglot serve`.
 
+Since macOS 15, a Mac asks whether Printglot, or Python, may find devices on your local network. Allow it. Otherwise it reaches
+no network printers, and phones do not find yours. The switch is under System Settings, Privacy & Security, Local Network.
+
 **Without Python.** The [checks](https://github.com/maxgarcia642/Printglot/actions/workflows/ci.yml) also make downloads that bring
 their own Python: for Windows, for Macs with Apple or Intel processors, and for Linux on PCs and on ARM computers such as the Raspberry
 Pi. Open the newest run and look under Artifacts. GitHub wants you to be signed in for that. Unpack the file, then double-click
@@ -98,7 +101,7 @@ This printer works with Macs and iPhones because it speaks AirPrint, so that is 
 4. To print from Windows apps, open PowerShell and run the command that the page shows, which looks like this:
 
 ```powershell
-Add-Printer -IppURL "ipp://localhost:8631/ipp/print/officejet"
+Add-Printer -IppURL "http://localhost:8631/ipp/print/officejet"
 ```
 
 If the printer is connected by USB instead, Printglot uses `pcl3gui2`, with the settings HP's own Linux driver
