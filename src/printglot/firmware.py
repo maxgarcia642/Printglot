@@ -67,7 +67,7 @@ def wake(printer: Printer, link: Transport, ctx: Sending, patience: float = 45.0
     data = read(str(path))
     ctx.report("Sending '%s' its firmware, which it forgets when it is switched off." % printer.name)
     try:
-        link.send([data], Sending(job=ctx.job, cancel=ctx.cancel))
+        link.send([data], Sending(job=ctx.job, cancel=ctx.cancel, report=ctx.report))
     except SendFailed as e:                             # nothing of the document is out yet, so another try is safe
         raise Unreachable("The printer did not take its firmware. %s" % e)
     end = time.monotonic() + patience

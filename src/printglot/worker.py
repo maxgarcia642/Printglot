@@ -255,6 +255,7 @@ def main() -> int:
             time.sleep(0.3)
             if os.path.exists(order["stop"]) or alone():
                 ctx.cancel.set()
+            ctx.tell(2.0)                           # that the printer has stopped, if the sending thread is stuck in a write
             if ctx.sent != last:
                 last = ctx.sent
                 say(sent=last)

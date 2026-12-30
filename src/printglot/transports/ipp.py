@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from ..errors import SendFailed, Unreachable
-from .base import Sending, Transport
+from .base import Sending, Transport, pieces
 
 
 class IPP(Transport):
@@ -35,7 +35,7 @@ class IPP(Transport):
         times = 1 if isinstance(can_count, int) and can_count > 1 else max(1, min(ctx.job.copies, 999))
         for n in range(times):
             try:
-                job_id = cl.print_job(make_chunks, ctx.content_type, ctx.job, caps, ctx)
+                job_id = cl.print_job(lambda: pieces(make_chunks()), ctx.content_type, ctx.job, caps, ctx)
             except Unreachable as e:
                 if n == 0:
                     raise

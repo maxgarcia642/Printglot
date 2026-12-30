@@ -74,6 +74,12 @@ python tests/odd_pages.py --n 40 --seed 1
 
 This is not proof against attack. It shows that the readers hold up against the input these two programs can think of.
 
+## Printers that stop
+
+`tests/test_patience.py` plays printers that run out of paper in the middle of a job, turn it down before they have all of it, or
+answer only after the last page. On each kind of connection the job has to say what is wrong, take that back when the printer goes
+on, lose nothing, and end soon after it is canceled.
+
 ## The print queue of each system
 
 A test inside Printglot cannot see whether Windows, macOS or CUPS accept it as a printer. This program can. Start Printglot, then run:

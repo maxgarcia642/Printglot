@@ -31,8 +31,6 @@ def push(sock: socket.socket, chunks: Iterable[bytes], ctx: Sending) -> None:
     sock.setblocking(False)
     for piece in pieces(chunks):
         view = memoryview(piece)
-        since = time.monotonic()
-        warned = False
         ctx.begin()
         while view:
             ctx.check()
@@ -55,14 +53,8 @@ def push(sock: socket.socket, chunks: Iterable[bytes], ctx: Sending) -> None:
                 if n:
                     view = view[n:]
                     ctx.sent += n
-                    since = time.monotonic()
-                    if warned:
-                        ctx.report("")
-                        warned = False
                     continue
-            if not warned and time.monotonic() - since > 20:
-                ctx.report("The printer has stopped accepting data. Check for a paper or cover problem.")
-                warned = True
+            ctx.waits()
 
 
 def converse(sock: socket.socket, chunks: Iterable[bytes], ctx: Sending) -> None:

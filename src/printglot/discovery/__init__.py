@@ -100,6 +100,8 @@ def identify(uri: str) -> Dict[str, Any]:
         caps = capabilities(cl.attributes())
         if cl.seen_pin:
             caps["certificate"] = cl.seen_pin
+        if cl.http == 10:
+            caps["http"] = "1.0"
         lang, why, more = _or_by_name(*choose_language(caps), caps.get("device_id") or {}, caps["make_model"])
         out.update(make_model=caps["make_model"], language=lang, why=why, caps=caps,
                    duplex=len(caps["sides"]) > 1, location=caps["location"], **more)

@@ -303,6 +303,7 @@ def _pour(h, chunks, ctx: Sending, size: int) -> None:
             ctx.check()
             done = W.DWORD()
             ctx.begin()
+            ctx.waits()                                      # Windows comes back only when the printer has taken it all
             if not WriteFile(h, data, len(data), ctypes.byref(done), None):
                 raise SendFailed("The printer was disconnected in the middle of the job.")
             ctx.sent += done.value

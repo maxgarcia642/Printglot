@@ -39,3 +39,4 @@ printglot = ["web/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+faulthandler_timeout = 300              # a test that hangs for so long says where

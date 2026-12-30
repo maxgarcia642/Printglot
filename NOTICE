@@ -77,6 +77,11 @@ Its list of printers (GPL v2 or later) says what each of Brother's small lasers 
 and which only Brother's own format, in src/printglot/guide.py, follows from that, and from what people report in the
 OpenPrinting database. Nothing was copied.
 
+CUPS, https://github.com/OpenPrinting/cups (Apache-2.0)
+-------------------------------------------------------
+How src/printglot/ipp/client.py sends a job to a printer follows what CUPS does: it asks first, listens while it sends, tells old
+printers the length, and waits as long as the job is not canceled. None of its code was copied.
+
 Notes on printers whose makers publish nothing
 ----------------------------------------------
 The formats of the pocket printers, and of some label makers, were learned from what other people found out and wrote

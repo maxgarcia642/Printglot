@@ -41,6 +41,12 @@ also comes as a download that needs no Python. Still checked against software on
 
 - Printers that fetch their jobs (Star CloudPRNT, Epson Server Direct Print) never got any from the running service.
 - When a printer went away after some of several copies, all of them were printed again.
+- An IPP printer that was busy, or cannot take a job of unknown length, was reported as a lost connection when the job was large.
+  Printglot now asks before it sends, listens while it sends, and waits or sends the length. A job for a printer that was out of
+  paper for ten minutes was lost. Now it waits, and the message says what the printer says is wrong with it.
+- A printer that stops in the middle of a job is now reported on every connection. On USB, LPT and COM ports of Windows nothing was
+  said at all, and nothing about a serial printer that stopped during the last bytes. Such a job could not be canceled either, and
+  with Python 3.9 on a Mac everything else in that process stood still too.
 - A mail server that hung up while it took a message could get the same message twice.
 - A file from the watched folder that took more than an hour was filed as failed, while it was still waiting to print.
 - What was left of a refused upload was taken for the sender's next request.

@@ -259,6 +259,7 @@ class _Link:
         start = time.monotonic()
         while not self.clear.wait(0.2):
             self.ctx.check()
+            self.ctx.waits()
             if time.monotonic() - start > 60:            # it forgot to say "go on"; try rather than hang
                 self.clear.set()
         self.ctx.check()

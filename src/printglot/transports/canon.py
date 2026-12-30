@@ -141,7 +141,6 @@ class BJNP(Transport):
         return out
 
     def _put(self, s, data: bytes, number: int, session: int, ctx: Sending) -> int:
-        since, warned = time.monotonic(), False
         while data:
             ctx.check()
             number = number + 1 & 0xFFFF
@@ -159,13 +158,7 @@ class BJNP(Transport):
             if taken:
                 data = data[taken:]
                 ctx.sent += taken
-                since = time.monotonic()
-                if warned:
-                    ctx.report("")
-                    warned = False
                 continue
-            time.sleep(0.2)                                # it is busy, or it wants paper or ink
-            if not warned and time.monotonic() - since > 20:
-                ctx.report("The printer has stopped accepting data. Check for a paper, ink or cover problem.")
-                warned = True
+            ctx.waits()                                    # it is busy, or it wants paper or ink
+            time.sleep(0.2)
         return number

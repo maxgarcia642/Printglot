@@ -11,7 +11,7 @@ from typing import Dict, List, Optional
 from urllib.parse import quote
 
 from ..deviceid import parse
-from ..errors import PrintglotError, SendFailed, Unreachable
+from ..errors import Canceled, PrintglotError, SendFailed, Unreachable
 from ..talk import in_turns
 from .base import Sending, Transport, pieces
 
@@ -33,7 +33,6 @@ def _open_device(path: str):
 def _write_fd(fd: int, chunks, ctx: Sending, size: int = 8192):
     for piece in pieces(chunks, size):
         view = memoryview(piece)
-        since, warned = time.monotonic(), False
         ctx.begin()
         while view:
             ctx.check()
@@ -49,13 +48,38 @@ def _write_fd(fd: int, chunks, ctx: Sending, size: int = 8192):
             if n:
                 view = view[n:]
                 ctx.sent += n
-                since = time.monotonic()
-                if warned:
-                    ctx.report("")
-                    warned = False
-            elif not warned and time.monotonic() - since > 20:
-                ctx.report("The printer has stopped accepting data. Check for a paper or cover problem.")
-                warned = True
+            else:
+                ctx.waits()
+
+
+def _see_out(fd: int, ctx: Sending) -> None:
+    """Wait until the last bytes have left through a serial port.
+
+    tcdrain does that, but it cannot be canceled and says nothing when the printer has stopped, and in Python 3.9
+    no other thread runs meanwhile.  So it is only left to wait for the few bytes that the port itself holds.
+    """
+    import fcntl
+    import termios
+    before = None
+    while True:
+        ctx.check()
+        try:
+            left = int.from_bytes(fcntl.ioctl(fd, termios.TIOCOUTQ, bytes(4)), sys.byteorder)
+        except (OSError, AttributeError):                # this port or this system does not count them
+            break
+        if not left:
+            break
+        if left == before:
+            ctx.waits()
+        else:
+            ctx.moves()
+        before = left
+        time.sleep(0.05)
+    ctx.moves()
+    try:
+        termios.tcdrain(fd)
+    except termios.error:
+        raise SendFailed("The printer was disconnected in the middle of the job.")
 
 
 def _read_fd(fd: int, seconds: float) -> bytes:
@@ -203,7 +227,7 @@ class USB(Transport):
                     try:
                         n = out.write(view, timeout=5000)
                     except usb.core.USBTimeoutError:
-                        ctx.report("The printer has stopped accepting data. Check for a paper or cover problem.")
+                        ctx.waits()
                         continue
                     except usb.core.USBError:
                         raise SendFailed("The USB printer was disconnected in the middle of the job.")
@@ -303,7 +327,13 @@ class Serial(Transport):
                 self._odd_speed(fd)
             # Small pieces, so a full printer buffer stops us quickly.
             in_turns(chunks, lambda part: _write_fd(fd, part, ctx, 256), lambda seconds: _read_fd(fd, seconds), ctx)
-            termios.tcdrain(fd)
+            _see_out(fd, ctx)
+        except Canceled:
+            try:
+                termios.tcflush(fd, termios.TCOFLUSH)    # closing the port would wait for a printer that has stopped
+            except termios.error:
+                pass
+            raise
         finally:
             os.close(fd)
 

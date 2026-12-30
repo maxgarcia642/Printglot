@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import threading
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, Optional
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -13,6 +14,8 @@ from ..errors import Canceled, PrintglotError
 from ..page import JobOptions
 
 CHUNK = 16384
+PATIENCE = 20.0                                              # seconds in which a printer may take nothing before that is said
+STOPPED = "The printer has stopped accepting data. Check for a paper, ink or cover problem."
 
 
 def how_to_add(package: str) -> str:
@@ -31,8 +34,12 @@ class Sending:
     cancel: threading.Event = field(default_factory=threading.Event)
     report: Callable[[str], None] = lambda message: None     # plain-language status
     starting: Callable[[], None] = lambda: None              # told once, just before the first byte leaves
+    why: Callable[[], Optional[str]] = lambda: None          # asks the printer what is wrong ("" is nothing), if it can be asked
     begun: bool = False
     _sent: int = 0
+    _due: Optional[float] = None                             # when to speak up, while the printer takes nothing
+    _told: str = ""
+    _lock: Any = field(default_factory=threading.Lock)
 
     def check(self):
         if self.cancel.is_set():
@@ -49,7 +56,37 @@ class Sending:
 
     def restart(self):
         """Another attempt, after one from which nothing reached the printer."""
-        self.begun, self._sent = False, 0
+        self.begun, self._sent, self._due, self._told = False, 0, None, ""
+
+    def waits(self):
+        """The printer takes nothing at the moment.  Every connection says so as often as it notices."""
+        if self._due is None:
+            self._due = time.monotonic() + PATIENCE
+        self.tell()
+
+    def tell(self, late: float = 0.0):
+        """Say so once that has gone on for a while.  Where a write blocks, another thread has to call this meanwhile."""
+        with self._lock:
+            now = time.monotonic()
+            if self._due is None or now < self._due + late:
+                return
+            self._due = due = now + PATIENCE
+        trouble = self.why()                                 # which may take a while itself
+        with self._lock:
+            if self._due == due:                             # the printer did not go on in the meantime
+                self._say(STOPPED if trouble is None else trouble)
+
+    def moves(self):
+        """The printer goes on."""
+        if self._due is not None:
+            with self._lock:
+                self._due = None
+                self._say("")
+
+    def _say(self, message: str):
+        if message != self._told:
+            self._told = message
+            self.report(message)
 
     @property
     def sent(self) -> int:
@@ -60,6 +97,8 @@ class Sending:
     def sent(self, count: int):
         if count:
             self.begin()                                     # for a connection that did not say so itself
+        if count != self._sent:
+            self.moves()
         self._sent = count
 
 
