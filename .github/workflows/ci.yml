@@ -36,6 +36,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ghostscript cups-ipp-utils cups-filters hp2xx snmpd
       - run: python -m pip install --upgrade pip
       - run: python -m pip install ".[test]"
+      - name: For one run only, what a Mac does with the old end of a serial job
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          cp -R src "$RUNNER_TEMP/old"
+          sed -i '' 's/^\( *\)_see_out(fd, ctx)$/\1termios.tcdrain(fd)/' "$RUNNER_TEMP/old/printglot/transports/ports.py"
+          diff src/printglot/transports/ports.py "$RUNNER_TEMP/old/printglot/transports/ports.py" || true
+          PYTHONPATH="$RUNNER_TEMP/old" perl -e 'alarm 60; exec @ARGV' python -m pytest -q -p no:cacheprovider -o faulthandler_timeout=15 tests/test_patience.py -k "serial and goes_on"
       - run: python -m pytest -q -rs --write-evidence evidence-${{ matrix.os }}-${{ matrix.python }}.json
         env:
           WINDOWS_BENCH: "1"
