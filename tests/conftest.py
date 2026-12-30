@@ -65,8 +65,9 @@ def pytest_sessionfinish(session, exitstatus):
     if path and exitstatus == 0:
         stats = session.config.pluginmanager.get_plugin("terminalreporter").stats
         system = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
-        record("tests:" + system, "%s, Python %s" % (platform.platform(terse=True), platform.python_version()),
-               "%d passed, %d skipped for want of a tool or a system" % (len(stats.get("passed", [])), len(stats.get("skipped", []))), "tests")
+        if "deselected" not in stats and all(map(os.path.isdir, session.config.args)):       # these were all the tests there are
+            record("tests:" + system, "%s, Python %s" % (platform.platform(terse=True), platform.python_version()),
+                   "%d passed, %d skipped for want of a tool or a system" % (len(stats.get("passed", [])), len(stats.get("skipped", []))), "tests")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(EVIDENCE, f, indent=1, sort_keys=True)
             f.write("\n")

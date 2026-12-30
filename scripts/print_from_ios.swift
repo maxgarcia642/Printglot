@@ -35,7 +35,7 @@ struct PrintCheck: App {
     job.printingItem = Bundle.main.url(forResource: "document", withExtension: "pdf")
     let begun = job.print(to: printer) { _, done, error in
         print("iOS has printed: \(done) \(error.map { "\($0)" } ?? "")")
-        exit(done ? 0 : 1)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { exit(done ? 0 : 1) }      // nobody closes an app at once
     }
     print("iOS takes the document: \(begun)")
     if !begun { exit(1) }

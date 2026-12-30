@@ -244,9 +244,9 @@ def windows_queue(tmp_path):
             "Add-Printer -Name $env:BENCH_NAME -DriverName $env:BENCH_DRIVER -PortName $env:BENCH_OUT", *made[-1])
         return made[-1][0], out
     yield make
-    for m in made:                                   # for a moment Windows takes the port for still in use
-        run("Remove-Printer -Name $env:BENCH_NAME; foreach ($Try in 1..30) { "
-            "try { Remove-PrinterPort -Name $env:BENCH_OUT; break } catch { if ($Try -eq 30) { throw }; Start-Sleep 1 } }", *m)
+    for m in made:                                   # Remove-PrinterPort takes no name with a \ in it, so the port goes from the list
+        run("Remove-Printer -Name $env:BENCH_NAME; Remove-ItemProperty -ErrorAction SilentlyContinue "
+            "-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Ports' -Name $env:BENCH_OUT", *m)
 
 
 def whole(path, ready):

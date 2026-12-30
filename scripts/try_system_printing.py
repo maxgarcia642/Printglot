@@ -15,7 +15,6 @@ import os
 import platform
 import plistlib
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -33,26 +32,25 @@ from printglot.rasterfmt import RasterFile  # noqa: E402
 
 SERVICE = "http://localhost:8631"
 NAME = "System check"
+BEGAN = time.time()
 RED, BLUE = (220, 0, 0), (0, 0, 220)
 
 # Two pages: a red mark at the top left of the first, a blue one at the bottom right of the second.
 FROM_WINDOWS = r"""
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-function Get-Device { Get-PnpDevice -Class Printer, PrintQueue, SoftwareDevice -ErrorAction SilentlyContinue }
 $Before = @(Get-Printer | ForEach-Object Name)
-$Known = @(Get-Device | ForEach-Object InstanceId)
-$Works = $true
-try { Add-Printer -IppURL $env:CHECK_ADDRESS }
-catch { $Works = $false; "Windows complains: $($_.Exception.Message) $($_.FullyQualifiedErrorId)" }
+try { Add-Printer -IppURL $env:CHECK_ADDRESS }       # Windows Server 2025 adds the printer, and then complains all the same
+catch { "Windows complains: $($_.Exception.Message) $($_.FullyQualifiedErrorId)" }
 foreach ($Second in 1..30) {
     $New = Get-Printer | Where-Object { $Before -notcontains $_.Name } | Select-Object -First 1
     if ($New) { break }
     Start-Sleep 1
 }
-if ($New) { "Windows calls it '$($New.Name)' and uses $($New.DriverName) through $($New.PortName): $($New.PrinterStatus)" }
-else { $Works = $false; 'Windows added no printer.' }
-if ($New) { try {
+if (-not $New) { 'Windows added no printer.'; exit 1 }
+"Windows calls it '$($New.Name)' and uses $($New.DriverName) through $($New.PortName): $($New.PrinterStatus)"
+$Came = $false
+try {
     Add-Type -AssemblyName System.Drawing
     $Doc = New-Object Drawing.Printing.PrintDocument
     $Set = $Doc.PrinterSettings
@@ -84,24 +82,16 @@ if ($New) { try {
     }
     $Waiting | ForEach-Object { "still in Windows' queue: $($_.DocumentName), $($_.JobStatus)" }
     "Something came out of it: $Came"
-    $Works = $Works -and $Came
 }
-catch { $Works = $false; "It does not print: $($_.Exception.Message)" }
+catch { "It does not print: $($_.Exception.Message)" }
 finally {
     Remove-Printer -Name $New.Name
     foreach ($Second in 1..20) {
         if (-not (Get-PrinterPort -Name $New.PortName -ErrorAction SilentlyContinue)) { break }
         try { Remove-PrinterPort -Name $New.PortName } catch { Start-Sleep 1 }
     }
-} }
-if ($env:CI -and -not $Works) {                      # Windows remembers what it could not finish, and would stumble over it again
-    Get-Device | Where-Object { $Known -notcontains $_.InstanceId } | ForEach-Object {
-        "Windows still knows a $($_.Class): $($_.FriendlyName), $($_.InstanceId), $($_.Status), $($_.Problem)"
-        pnputil /remove-device $_.InstanceId
-    }
-    Restart-Service Spooler -Force
 }
-if (-not $Works) { exit 1 }
+if (-not $Came) { exit 1 }
 """
 
 # What Windows wrote down about it.
@@ -146,6 +136,17 @@ def run(*command, **more):
         raise
 
 
+def jobs_of(address, seconds=180):
+    """The jobs that came to this printer since the check began, once all of them have ended or the time is up."""
+    end, jobs = time.time() + seconds, []
+    while time.time() < end:
+        jobs = [j for j in ask("GET", "/api/state")["jobs"] if j["printer"] == address.rsplit("/", 1)[1] and j["created"] >= BEGAN]
+        if jobs and all(j["state"] in ("done", "failed", "canceled") for j in jobs):
+            break
+        time.sleep(1)
+    return jobs
+
+
 def document(path):
     pages = []
     for color, corner in ((RED, 1), (BLUE, 5)):
@@ -156,36 +157,22 @@ def document(path):
 
 
 def from_windows(address, folder, out):
-    def powershell(text, **more):
+    def powershell(text):
         script = os.path.join(folder, "check.ps1")
         with open(script, "w", encoding="ascii") as f:
             f.write(text)
         return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script],
-                              env=dict(os.environ, **more), timeout=1200).returncode == 0
-
-    def works(url):
-        print("---- Add-Printer -IppURL '%s'" % url, flush=True)
-        shutil.rmtree(out, ignore_errors=True)
-        return powershell(FROM_WINDOWS, CHECK_ADDRESS=url, CHECK_FOLDER=out)
-
-    def set_mopria(value):
-        subprocess.run([sys.executable, "-m", "printglot", "setting", "announce_mopria", value], env=dict(os.environ, PYTHONPATH=SOURCE), check=True)
-        time.sleep(5)
+                              env=dict(os.environ, CHECK_ADDRESS=shown, CHECK_FOLDER=out), timeout=1200).returncode == 0
 
     shown = re.sub("^ipp", "http", address)                  # as on the control page
+    print("---- Add-Printer -IppURL '%s'" % shown, flush=True)
     automatic = "CI" in os.environ                           # then this computer is thrown away, and may be changed
     if automatic:
         powershell("wevtutil sl Microsoft-Windows-PrintService/Operational /e:true")
-    if works(shown):
-        return
-    if automatic:                                            # the other ways only tell what would help
-        helped = ["an ipp:// address"] if works(address) else []
-        set_mopria("yes")
-        helped += ["the setting announce_mopria"] if works(shown) else []
-        set_mopria("no")
-        print("---- What helps: %s" % (", ".join(helped) or "neither an ipp:// address nor the setting announce_mopria"), flush=True)
-        powershell(ABOUT_WINDOWS)
-    raise SystemExit("Windows does not print with the command that the control page shows.")
+    if not powershell(FROM_WINDOWS):
+        if automatic:
+            powershell(ABOUT_WINDOWS)
+        raise SystemExit("Windows does not print with the command that the control page shows.")
 
 
 def from_cups(address, pid, folder):
@@ -234,7 +221,7 @@ def from_ios(address, folder):
         said = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", phone, "io.github.printglot.check"], stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True, timeout=900, env=dict(os.environ, SIMCTL_CHILD_CHECK_ADDRESS=address)).stdout
         print(said, flush=True)
-        if "iOS has printed: true" not in said:
+        if "iOS has printed: true" not in said or not jobs_of(address):      # iOS may send the job only after the app has ended
             about_ios(phone)
             raise SystemExit("iOS did not print.")
     finally:
@@ -334,7 +321,7 @@ def look(path):
 def main(phone=None):
     state = wait_for_service()
     print("Printglot %s on %s %s, shared: %s, announced: %s" % (state["version"], platform.platform(), platform.machine(), state["shared"], state["bonjour"]))
-    folder, began = tempfile.mkdtemp(), time.time()
+    folder = tempfile.mkdtemp()
     out = os.path.join(folder, "printed")
     printer = ask("POST", "/api/printers", {"uri": Path(out).as_uri() + "/", "name": NAME, "language": "pwg", "duplex": True, "color": True})
     pid, address = printer["id"], printer["address"]
@@ -345,12 +332,7 @@ def main(phone=None):
             from_windows(address, folder, out)
         else:
             from_cups(address, pid, folder)
-        for _ in range(180):
-            jobs = [j for j in ask("GET", "/api/state")["jobs"] if j["printer"] == pid and j["created"] >= began]
-            if jobs and all(j["state"] in ("done", "failed", "canceled") for j in jobs):
-                break
-            time.sleep(1)
-        for j in jobs:
+        for j in jobs_of(address):
             print("'%s' came as %s, %d copies, %d pages: %s %s" % (j["title"], j["format"], j["copies"], j["pages"], j["state"], j["message"]))
         files = sorted(Path(out).iterdir(), key=os.path.getmtime) if os.path.isdir(out) else []
         pages = [n for f in files for n in look(str(f))]

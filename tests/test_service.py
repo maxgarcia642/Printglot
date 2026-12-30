@@ -575,6 +575,41 @@ def test_printer_supplied_text_is_harmless():
 
 # ---------------------------------------------------------------- finding printers
 
+# The search that Windows' own settings use.  It always takes half a minute.
+SEARCH = r"""
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$Info = [Windows.Devices.Enumeration.DeviceInformation, Windows.Devices.Enumeration, ContentType = WindowsRuntime]
+$List = [Windows.Devices.Enumeration.DeviceInformationCollection, Windows.Devices.Enumeration, ContentType = WindowsRuntime]
+$Kind = [Windows.Devices.Enumeration.DeviceInformationKind, Windows.Devices.Enumeration, ContentType = WindowsRuntime]::AssociationEndpointService
+$Bonjour = '{4526e8c1-8aac-4153-9b16-55e86ada0e54}'
+$Search = $Info::FindAllAsync("System.Devices.AepService.ProtocolId:=`"$Bonjour`" AND System.Devices.Dnssd.Domain:=`"local`" AND System.Devices.Dnssd.ServiceName:=`"_ipp._tcp`"",
+    [string[]]('System.Devices.Dnssd.PortNumber', 'System.Devices.Dnssd.TextAttributes'), $Kind)
+$AsTask = [WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' }
+$Task = $AsTask.MakeGenericMethod($List).Invoke($null, @($Search))
+[void]$Task.Wait(100000)
+foreach ($Found in $Task.Result) {
+    $About = @{}
+    foreach ($Pair in $Found.Properties) { $About[$Pair.Key] = $Pair.Value }
+    if ($Found.Name -eq $env:WANTED) { "port $($About['System.Devices.Dnssd.PortNumber'])"; $About['System.Devices.Dnssd.TextAttributes'] }
+}
+"""
+
+
+def system_search(name):
+    """(what the search for printers that came with this system is called, what it says about this one), or nothing if it has none."""
+    if sys.platform == "win32":
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", SEARCH], env=dict(os.environ, WANTED=name), capture_output=True, timeout=200)
+        return (None if r.returncode else "Windows' own search for devices"), r.stdout.decode("utf-8", "replace")
+    if not shutil.which("ippfind"):
+        return None, ""
+    r = subprocess.run(["ippfind", "-T", "5", "_ipp._tcp,_universal", "--exec", "echo", "port {service_port}", "rp={txt_rp}", "URF={txt_urf}", ";"],
+                       capture_output=True, timeout=60)
+    who = "macOS's own Bonjour, asked by CUPS's ippfind" if sys.platform == "darwin" else "Avahi, asked by CUPS's ippfind"
+    return (None if r.returncode > 1 else who), r.stdout.decode("utf-8", "replace")      # 1 is "nothing found", and more that it cannot search
+
+
 def test_bonjour_announcement(tmp_path, evidence):
     a = App(str(tmp_path / "home"), 0, share=True, bind="127.0.0.1")
     name = "Test %d" % os.getpid()
@@ -592,10 +627,12 @@ def test_bonjour_announcement(tmp_path, evidence):
             pytest.skip("macOS does not let this program use the local network")
         assert found and found[0].port == a.port and "SRGB24" in found[0].txt["urf"]
         assert found[0].txt["rp"] == "ipp/print/" + a.store.all()[0].id
+        who, said = system_search(name)
+        if who:
+            assert "port %d" % a.port in said and "rp=" + found[0].txt["rp"] in said and "SRGB24" in said, said
     finally:
         a.stop()
-    if shutil.which("avahi-browse"):
-        evidence("bonjour", "this program's own browser", "found, with the AirPrint details", False)
+    evidence("bonjour", who or "this program's own browser", "found, with the AirPrint details", bool(who))
 
 
 def test_macos_keeps_a_program_off_the_network(app, monkeypatch, capsys):

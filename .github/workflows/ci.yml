@@ -41,10 +41,15 @@ jobs:
           WINDOWS_BENCH: "1"
       - name: Find a printer over Bonjour as root, because macOS wants a person to allow it to any other program
         if: runner.os == 'macOS'
-        run: sudo "$(which python)" -m pytest -q -rs -p no:cacheprovider tests/test_service.py -k bonjour
+        run: sudo "$(which python)" -m pytest -q -rs -p no:cacheprovider --write-evidence evidence-bonjour-macos-${{ matrix.python }}.json tests/test_service.py -k bonjour
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: runner.os == 'macOS'
+        with:
+          path: evidence-bonjour-macos-${{ matrix.python }}.json
+          archive: false
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          path: evidence-*.json
+          path: evidence-${{ matrix.os }}-${{ matrix.python }}.json
           archive: false
 
   # The whole suite once more, with other people's drivers, decoders and servers to check against.
@@ -73,8 +78,8 @@ jobs:
           path: evidence-bench.json
           archive: false
 
-  # Makes the downloads that bring their own Python.  Then installs Printglot the way a person would, once from the source and
-  # once from the download, and prints through the print queue of Windows, macOS or CUPS.
+  # Makes the downloads that bring their own Python.  Then installs Printglot the way a person would, once from the source, and
+  # once from the download for this computer only.  Each time it prints through the print queue of Windows, macOS or CUPS.
   downloads:
     strategy:
       fail-fast: false
@@ -114,17 +119,38 @@ jobs:
           mkdir unpacked
           if [ "$RUNNER_OS" = Windows ]; then python -m zipfile -e dist/*.zip unpacked; else tar -xzf dist/*.tar.gz -C unpacked; fi
           for from in "$PWD" "$PWD"/unpacked/*; do
-            echo "---------- from $from"
+            echo "---------- from $from $only"
             if [ "$RUNNER_OS" = Windows ]; then
-              powershell -ExecutionPolicy Bypass -File "$from/scripts/install.ps1"
+              powershell -ExecutionPolicy Bypass -File "$from/scripts/install.ps1" $only
               python scripts/try_system_printing.py
               powershell -ExecutionPolicy Bypass -File "$from/scripts/install.ps1" -Uninstall
+              only=-ThisComputerOnly
             else
-              sh "$from/scripts/install.sh"
+              sh "$from/scripts/install.sh" $only
               python scripts/try_system_printing.py
               sh "$from/scripts/install.sh" --uninstall
+              only=--local
             fi
           done
+      - name: The same in Windows protected print mode, which refuses the drivers of printer makers
+        if: matrix.os == 'windows-11-arm'
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\WPP'
+          New-Item -Force $key | Out-Null
+          Set-ItemProperty $key EnabledBy 2 -Type DWord
+          foreach ($name in 'WindowsProtectedPrintGroupPolicyState', 'WindowsProtectedPrintMode', 'WindowsProtectedPrintOobeConfigComplete') { Set-ItemProperty $key $name 1 -Type DWord }
+          Restart-Service Spooler -Force
+          try { Add-PrinterDriver -Name 'Generic / Text Only'; 'The mode is not on: Windows takes another driver.' } catch { "The mode is on: $_" }
+          powershell -ExecutionPolicy Bypass -File scripts/install.ps1
+          foreach ($signal in 'no', 'yes') {
+            "---------- announce_mopria $signal"
+            $env:PYTHONPATH = 'src'; python -m printglot setting announce_mopria $signal; $env:PYTHONPATH = ''
+            Start-Sleep 5
+            python scripts/try_system_printing.py
+          }
+          exit 0
       - name: What CUPS had to say
         if: failure() && runner.os != 'Windows'
         run: sudo tail -n 150 /var/log/cups/error_log
