@@ -302,11 +302,14 @@ def from_android(address, folder):
             nodes = [dict(re.findall(r' ([\w-]+)="([^"]*)"', node)) for node in re.findall(r"<node [^>]*>", screen)]
             for n in nodes:
                 n["names"] = [html.unescape(n.get(k, "")) for k in ("text", "content-desc", "resource-id")]
-                if n.get("enabled") == "true" and any(re.search(what, name) for name in n["names"]):
+            hung = any("isn't responding" in name for n in nodes for name in n["names"])     # some app, in front of everything
+            for n in nodes:
+                if n.get("enabled") == "true" and any(re.search("^Wait$" if hung else what, name) for name in n["names"]):
                     left, top, right, bottom = map(int, re.findall(r"\d+", n["bounds"]))
-                    if tap:
+                    if tap or hung:
                         adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
-                    return
+                    if not hung:
+                        return
             shown = [name for n in nodes for name in n["names"][:2] if name] or shown
             time.sleep(1)
         if needed:
