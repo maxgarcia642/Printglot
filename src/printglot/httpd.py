@@ -5,6 +5,7 @@ import json
 import os
 import re
 import socket
+import socketserver
 import ssl
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -305,6 +306,11 @@ class Server(ThreadingHTTPServer):
             ctx.minimum_version = ssl.TLSVersion.TLSv1_2
             ctx.load_cert_chain(*tls)
             self.socket = ctx.wrap_socket(self.socket, server_side=True, do_handshake_on_connect=False)
+
+    def server_bind(self):
+        # HTTPServer would also ask the network for this computer's full name here, and a Mac can wait half a minute for that.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def process_request(self, request, client_address):
         who = str(client_address[0]).replace("::ffff:", "")

@@ -14,6 +14,7 @@ from typing import Dict, Tuple
 
 from ..deviceid import clean
 from ..errors import PrintglotError, SendFailed, Unreachable
+from ..mdns import local_addresses
 from .base import Sending, Transport
 from .network import connect
 
@@ -127,9 +128,10 @@ class Mail(Transport):
         m.add_attachment(body, maintype=kind.split("/")[0], subtype=kind.split("/")[1],
                          filename="%s.%s" % (stem, EXTENSION.get(kind, "prn")))
         safe = ssl.create_default_context()
+        here = "[%s]" % (local_addresses() or ["127.0.0.1"])[0]       # else Python asks a name server who this computer is
         try:
-            box = smtplib.SMTP_SSL(self.server, self.port, timeout=30, context=safe) if self.port == 465 else \
-                smtplib.SMTP(self.server, self.port, timeout=30)
+            box = smtplib.SMTP_SSL(self.server, self.port, here, timeout=30, context=safe) if self.port == 465 else \
+                smtplib.SMTP(self.server, self.port, here, timeout=30)
         except (OSError, smtplib.SMTPException):
             raise Unreachable("The mail server %s is not answering." % self.server)
         try:

@@ -25,6 +25,7 @@ from printglot.app import App
 from printglot.config import Printer, Store
 from printglot.discovery import _from_bonjour, identify, snmp
 from printglot.errors import Canceled, PrintglotError, SendFailed, Unreachable
+from printglot.httpd import make_server
 from printglot.ipp import codec as c
 from printglot.ipp.client import IppClient, capabilities
 from printglot.media import lookup
@@ -469,6 +470,41 @@ def test_the_page_cannot_choose_a_driver(app, tmp_path):
                  {"uri": tmp_path.as_uri() + "/", "language": "ppd", "options": {"driver": "/tmp/evil.ppd"}}):
         r, data = web(app, "POST", "/api/printers", json.dumps(body), OURS)
         assert r.status == 400 and b"command line" in data
+
+
+def test_starting_never_waits_for_a_name_server(monkeypatch):
+    """A Mac can take half a minute to look up its own name, and meanwhile Python lets no other lookup through."""
+    def slow(*args, **more):
+        raise AssertionError("asks a name server")
+    for name in ("getfqdn", "gethostbyaddr", "getaddrinfo") + (() if sys.platform == "win32" else ("gethostbyname", "gethostbyname_ex")):
+        monkeypatch.setattr(socket, name, slow)
+    server = make_server(None, "127.0.0.1", 0)
+    assert (server.server_name, server.server_port) == server.socket.getsockname()
+    server.server_close()
+    here = mdns.local_addresses()
+    assert here == list(dict.fromkeys(here)) and not any(ip.startswith("127.") for ip in here)
+    if sys.platform != "win32":
+        assert (False, "127.0.0.1") in mdns._interfaces()
+
+
+def test_an_address_that_phones_can_reach_comes_first(monkeypatch):
+    class Route:                                                # everything leaves through a VPN
+        def __init__(self, *kind):
+            self.connect, self.getsockname = lambda to: None, lambda: ("10.8.0.2", 5)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *error):
+            pass
+    with monkeypatch.context() as m:
+        m.setattr(sys, "platform", "linux")
+        m.setattr(mdns.socket, "socket", Route)
+        m.setattr(mdns, "_interfaces", lambda: [(False, "127.0.0.1"), (True, "10.8.0.2"), (False, "192.168.1.5"), (False, "169.254.3.3"), (False, "172.17.0.1")])
+        found = mdns.local_addresses()
+        m.setattr(mdns, "_interfaces", lambda: [(False, "172.17.0.1"), (False, "10.8.0.2")])
+        plain = mdns.local_addresses()
+    assert found == ["192.168.1.5", "172.17.0.1", "10.8.0.2"] and plain == ["10.8.0.2", "172.17.0.1"]
 
 
 def test_neighbors_can_print_but_not_manage(tmp_path):

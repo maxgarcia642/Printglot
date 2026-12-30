@@ -365,6 +365,8 @@ def mail_server(replies=None):
             for line in f:
                 word = line[:4].decode().upper()
                 box["said"].append(word)
+                if word == "EHLO":
+                    box["hello"] = line.split()[1].decode()
                 if word == "RCPT":
                     box["to"].append(line.strip().decode())
                 c.sendall(answers.get(word, b"250 ok\r\n"))
@@ -381,6 +383,11 @@ def mail_server(replies=None):
 
 def test_mail(tmp_path, monkeypatch, evidence):
     import email
+
+    def slow(*name):
+        raise AssertionError("asks a name server who this computer is")
+    for name in ("getfqdn", "gethostbyname"):
+        monkeypatch.setattr(socket, name, slow)
     port, box = mail_server()
     uri = "mail://abc123@print.example.com?server=127.0.0.1:%d&from=me@example.com"
     pdf = b"%PDF-1.4\n" + os.urandom(5000)
@@ -388,6 +395,7 @@ def test_mail(tmp_path, monkeypatch, evidence):
     m = email.message_from_bytes(box["data"])
     part = [p for p in m.walk() if p.get_filename()][0]
     assert [x.lower() for x in box["to"]] == ["rcpt to:<abc123@print.example.com>"] and m["Bcc"] is None and m["From"] == "me@example.com"
+    assert re.match(r"\[\d+(\.\d+){3}\]$", box["hello"])
     assert part.get_content_type() == "application/pdf" and part.get_payload(decode=True) == pdf and part.get_filename().endswith(".pdf")
     # a password never goes out in the clear
     secret = tmp_path / "auth"

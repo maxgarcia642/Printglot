@@ -1,6 +1,7 @@
 import json
 import os
 import platform
+import socket
 import sys
 
 import pytest
@@ -14,6 +15,12 @@ EVIDENCE = {}
 @pytest.fixture
 def sample():
     return os.path.join(HERE, "fixtures", "sample.pdf")
+
+
+@pytest.fixture(autouse=True)
+def no_name_server(monkeypatch):
+    """Looking up its own name can take a Mac half a minute, and Python's web server does that for every pretend printer."""
+    monkeypatch.setattr(socket, "getfqdn", lambda name="": name or "localhost")
 
 
 @pytest.fixture(autouse=True)

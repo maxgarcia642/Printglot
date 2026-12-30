@@ -6,6 +6,7 @@ from any responder the operating system runs, and it can answer for the
 """
 from __future__ import annotations
 
+import ctypes
 import select
 import socket
 import struct
@@ -112,42 +113,58 @@ def pack_txt(txt: Dict[str, str]) -> bytes:
 
 # ---------------------------------------------------------------- local addresses
 
-def local_addresses() -> List[str]:
-    """This computer's IPv4 addresses, without loopback."""
-    found: List[str] = []
+class _Interface(ctypes.Structure):
+    """struct ifaddrs of the C library, the same on Linux, macOS and the BSDs."""
 
-    def add(ip):
-        if ip and not ip.startswith(("127.", "0.", "169.254.")) and ip not in found:
-            found.append(ip)
 
-    if sys.platform.startswith("linux"):
-        try:
-            import array
-            import fcntl
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            buf = array.array("B", bytes(8192))
-            size = struct.unpack("iL", fcntl.ioctl(s.fileno(), 0x8912,
-                                                   struct.pack("iL", 8192, buf.buffer_info()[0])))[0]
-            raw = buf.tobytes()
-            step = 40 if struct.calcsize("P") == 8 else 32
-            for i in range(0, size, step):
-                add(socket.inet_ntoa(raw[i + 20:i + 24]))
-            s.close()
-        except (OSError, ImportError):
-            pass
+_Interface._fields_ = [("next", ctypes.POINTER(_Interface)), ("name", ctypes.c_char_p), ("flags", ctypes.c_uint),
+                       ("address", ctypes.c_void_p), ("netmask", ctypes.c_void_p), ("peer", ctypes.c_void_p), ("data", ctypes.c_void_p)]
+UP, TUNNEL = 1, 16                               # its flags: in use; a line to one other computer, as a VPN has
+
+
+def _interfaces() -> List[Tuple[bool, str]]:
+    """(tunnel, IPv4 address) of every network interface in use.  Windows does not have this call."""
+    libc = ctypes.CDLL(None)
+    libc.freeifaddrs.argtypes, libc.freeifaddrs.restype = [ctypes.POINTER(_Interface)], None
+    first, found = ctypes.POINTER(_Interface)(), []
+    if libc.getifaddrs(ctypes.byref(first)):
+        return []
     try:
-        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
-            add(ip)
-    except OSError:
-        pass
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("192.0.2.1", 9))              # no packet is sent; this only picks a route
-        add(s.getsockname()[0])
-        s.close()
-    except OSError:
-        pass
+        at = first
+        while at:
+            e = at.contents
+            head = ctypes.string_at(e.address, 8) if e.address and e.flags & UP else b""
+            if head[:2] in (b"\2\0", b"\0\2", b"\x10\2"):    # an IPv4 address, as little-endian and big-endian Linux and a Mac write it
+                found.append((bool(e.flags & TUNNEL), socket.inet_ntoa(head[4:])))
+            at = e.next
+    finally:
+        libc.freeifaddrs(first)
     return found
+
+
+def local_addresses() -> List[str]:
+    """This computer's IPv4 addresses, without loopback.  The one that other devices most likely reach comes first.
+
+    This never asks a name server: a Mac can take half a minute to look up its own name.
+    """
+    found: List[Tuple[bool, str]] = []
+    try:
+        if sys.platform == "win32":                      # here the answer comes from the computer itself
+            found = [(False, ip) for ip in socket.gethostbyname_ex(socket.gethostname())[2]]
+        else:
+            found = _interfaces()
+    except (OSError, AttributeError, UnicodeError):
+        pass
+    tunnels = {ip for tunnel, ip in found if tunnel}
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))                  # no packet is sent; this only picks a route
+            ip = s.getsockname()[0]
+            found.insert(0, (ip in tunnels, ip))
+    except OSError:
+        pass
+    ordered = [ip for wanted in (False, True) for tunnel, ip in found if tunnel == wanted]
+    return [ip for ip in dict.fromkeys(ordered) if not ip.startswith(("127.", "0.", "169.254."))]
 
 
 # ---------------------------------------------------------------- announcing
