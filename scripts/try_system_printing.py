@@ -15,6 +15,7 @@ import os
 import platform
 import plistlib
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -26,7 +27,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+SOURCE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
+sys.path.insert(0, SOURCE)
 from printglot.rasterfmt import RasterFile  # noqa: E402
 
 SERVICE = "http://localhost:8631"
@@ -37,30 +39,20 @@ RED, BLUE = (220, 0, 0), (0, 0, 220)
 FROM_WINDOWS = r"""
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+function Get-Device { Get-PnpDevice -Class Printer, PrintQueue, SoftwareDevice -ErrorAction SilentlyContinue }
 $Before = @(Get-Printer | ForEach-Object Name)
-
-# The first way is what the control page shows.  The others only tell what would help if that fails.
-$Address = $env:CHECK_ADDRESS
-$Other = $Address -replace '^http', 'ipp'
-$Ways = @(@{ IppURL = $Address }, @{ IppURL = $Address; Name = $env:CHECK_NAME }, @{ IppURL = $Other }, @{ IppURL = $Other; Name = $env:CHECK_NAME })
-function Add-OneWay {
-    foreach ($Way in $Ways) {
-        $How = ($Way.Keys | Sort-Object | ForEach-Object { "-$_ '$($Way[$_])'" }) -join ' '
-        try { Add-Printer @Way; return $How }
-        catch { Write-Host "Add-Printer ${How}: $($_.Exception.Message)" }
-    }
+$Known = @(Get-Device | ForEach-Object InstanceId)
+$Works = $true
+try { Add-Printer -IppURL $env:CHECK_ADDRESS }
+catch { $Works = $false; "Windows complains: $($_.Exception.Message) $($_.FullyQualifiedErrorId)" }
+foreach ($Second in 1..30) {
+    $New = Get-Printer | Where-Object { $Before -notcontains $_.Name } | Select-Object -First 1
+    if ($New) { break }
+    Start-Sleep 1
 }
-$How = Add-OneWay
-if (-not $How -and $env:CI -and (Get-Command Install-WindowsFeature -ErrorAction SilentlyContinue)) {
-    Write-Host "Now with the Internet Printing Client, an extra of Windows Server: $((Install-WindowsFeature Internet-Print-Client).ExitCode)"
-    $How = Add-OneWay
-}
-if (-not $How) { throw 'Windows added no printer.' }
-"This worked: Add-Printer $How"
-$New = Get-Printer | Where-Object { $Before -notcontains $_.Name } | Select-Object -First 1
-if (-not $New) { throw 'Windows added no printer.' }
-"Windows calls it '$($New.Name)' and uses $($New.DriverName)"
-try {
+if ($New) { "Windows calls it '$($New.Name)' and uses $($New.DriverName) through $($New.PortName): $($New.PrinterStatus)" }
+else { $Works = $false; 'Windows added no printer.' }
+if ($New) { try {
     Add-Type -AssemblyName System.Drawing
     $Doc = New-Object Drawing.Printing.PrintDocument
     $Set = $Doc.PrinterSettings
@@ -85,15 +77,47 @@ try {
     })
     $Doc.Print()
     foreach ($Second in 1..180) {
-        if (Get-ChildItem $env:CHECK_FOLDER -ErrorAction SilentlyContinue) { break }
+        $Came = [bool](Get-ChildItem $env:CHECK_FOLDER -ErrorAction SilentlyContinue)
+        $Waiting = @(Get-PrintJob -PrinterName $New.Name -ErrorAction SilentlyContinue)
+        if ($Came -and -not $Waiting) { break }
         Start-Sleep 1
     }
-    Get-PrintJob -PrinterName $New.Name | ForEach-Object { "still in Windows' queue: $($_.DocumentName), $($_.JobStatus)" }
+    $Waiting | ForEach-Object { "still in Windows' queue: $($_.DocumentName), $($_.JobStatus)" }
+    "Something came out of it: $Came"
+    $Works = $Works -and $Came
 }
+catch { $Works = $false; "It does not print: $($_.Exception.Message)" }
 finally {
     Remove-Printer -Name $New.Name
+    foreach ($Second in 1..20) {
+        if (-not (Get-PrinterPort -Name $New.PortName -ErrorAction SilentlyContinue)) { break }
+        try { Remove-PrinterPort -Name $New.PortName } catch { Start-Sleep 1 }
+    }
+} }
+if ($env:CI -and -not $Works) {                      # Windows remembers what it could not finish, and would stumble over it again
+    Get-Device | Where-Object { $Known -notcontains $_.InstanceId } | ForEach-Object {
+        "Windows still knows a $($_.Class): $($_.FriendlyName), $($_.InstanceId), $($_.Status), $($_.Problem)"
+        pnputil /remove-device $_.InstanceId
+    }
+    Restart-Service Spooler -Force
 }
-if ($How -ne "-IppURL '$Address'") { throw 'The control page shows another command than the one that worked.' }
+if (-not $Works) { exit 1 }
+"""
+
+# What Windows wrote down about it.
+ABOUT_WINDOWS = r"""
+$ErrorActionPreference = 'SilentlyContinue'
+$ProgressPreference = 'SilentlyContinue'
+Get-Service Spooler, DsmSvc, DeviceAssociationService, DeviceInstall, *Print* | Sort-Object Name -Unique | Format-Table Name, Status, StartType | Out-String -Width 200
+Get-PrinterDriver | Format-Table Name, MajorVersion, InfPath | Out-String -Width 200
+Get-PnpDevice -Class Printer, PrintQueue, SoftwareDevice | Format-Table Status, Problem, FriendlyName, InstanceId | Out-String -Width 200
+foreach ($Log in 'PrintService/Operational', 'PrintService/Admin', 'DeviceSetupManager/Admin') {
+    "---- $Log"
+    Get-WinEvent -LogName "Microsoft-Windows-$Log" -MaxEvents 100 | Sort-Object TimeCreated | ForEach-Object {
+        "$($_.TimeCreated.ToString('HH:mm:ss.fff')) $($_.Id) $($_.LevelDisplayName): $($_.Message -replace '\s+', ' ')" }
+}
+'---- setupapi.dev.log'
+Get-Content "$env:windir\INF\setupapi.dev.log" -Tail 150
 """
 
 
@@ -132,11 +156,36 @@ def document(path):
 
 
 def from_windows(address, folder, out):
-    script = os.path.join(folder, "print.ps1")
-    with open(script, "w", encoding="ascii") as f:
-        f.write(FROM_WINDOWS)
-    run("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script,
-        env=dict(os.environ, CHECK_ADDRESS=re.sub("^ipp", "http", address), CHECK_NAME=NAME, CHECK_FOLDER=out))
+    def powershell(text, **more):
+        script = os.path.join(folder, "check.ps1")
+        with open(script, "w", encoding="ascii") as f:
+            f.write(text)
+        return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script],
+                              env=dict(os.environ, **more), timeout=1200).returncode == 0
+
+    def works(url):
+        print("---- Add-Printer -IppURL '%s'" % url, flush=True)
+        shutil.rmtree(out, ignore_errors=True)
+        return powershell(FROM_WINDOWS, CHECK_ADDRESS=url, CHECK_FOLDER=out)
+
+    def set_mopria(value):
+        subprocess.run([sys.executable, "-m", "printglot", "setting", "announce_mopria", value], env=dict(os.environ, PYTHONPATH=SOURCE), check=True)
+        time.sleep(5)
+
+    shown = re.sub("^ipp", "http", address)                  # as on the control page
+    automatic = "CI" in os.environ                           # then this computer is thrown away, and may be changed
+    if automatic:
+        powershell("wevtutil sl Microsoft-Windows-PrintService/Operational /e:true")
+    if works(shown):
+        return
+    if automatic:                                            # the other ways only tell what would help
+        helped = ["an ipp:// address"] if works(address) else []
+        set_mopria("yes")
+        helped += ["the setting announce_mopria"] if works(shown) else []
+        set_mopria("no")
+        print("---- What helps: %s" % (", ".join(helped) or "neither an ipp:// address nor the setting announce_mopria"), flush=True)
+        powershell(ABOUT_WINDOWS)
+    raise SystemExit("Windows does not print with the command that the control page shows.")
 
 
 def from_cups(address, pid, folder):
@@ -182,10 +231,36 @@ def from_ios(address, folder):
     xcrun("simctl", "bootstatus", phone, "-b", timeout=900)
     try:
         xcrun("simctl", "install", phone, app)
-        print(xcrun("simctl", "launch", "--console-pty", phone, "io.github.printglot.check", timeout=600,
-                    env=dict(os.environ, SIMCTL_CHILD_CHECK_ADDRESS=address)))
+        said = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", phone, "io.github.printglot.check"], stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True, timeout=900, env=dict(os.environ, SIMCTL_CHILD_CHECK_ADDRESS=address)).stdout
+        print(said, flush=True)
+        if "iOS has printed: true" not in said:
+            about_ios(phone)
+            raise SystemExit("iOS did not print.")
     finally:
         xcrun("simctl", "shutdown", phone)
+
+
+def about_ios(phone):
+    """Why the app ended, and what Apple's print service noted.  Also makes ios.png, a picture of the phone's screen."""
+    subprocess.run(["xcrun", "simctl", "io", phone, "screenshot", "ios.png"], capture_output=True)
+    time.sleep(20)                                           # a report about a crash takes macOS a moment
+    for report in Path.home().glob("Library/Logs/DiagnosticReports/PrintCheck*.ips"):
+        text = report.read_text("utf-8", "replace")
+        print("----", report.name)
+        try:
+            about = json.loads(text.partition("\n")[2])
+            print(json.dumps({k: about.get(k) for k in ("exception", "termination", "asi")}))
+            for frame in about.get("lastExceptionBacktrace") or about["threads"][about.get("faultingThread", 0)]["frames"]:
+                print("   ", about["usedImages"][frame["imageIndex"]].get("name"), frame.get("symbol"))
+        except (ValueError, LookupError, TypeError, AttributeError):         # another kind of report
+            print(text[:5000])
+    print("---- the phone's log")
+    wanted = ('process == "printd" OR (process == "PrintCheck" AND (eventMessage CONTAINS[c] "print" OR messageType == error OR messageType == fault))'
+              ' OR (process IN {"SpringBoard", "runningboardd"} AND eventMessage CONTAINS "io.github.printglot.check" AND eventMessage CONTAINS[c] "terminat")')
+    lines = subprocess.run(["xcrun", "simctl", "spawn", phone, "log", "show", "--last", "5m", "--info", "--debug", "--style", "compact",
+                            "--predicate", wanted], capture_output=True, text=True, errors="replace").stdout.splitlines()
+    print(*[line[:400] for line in lines[-250:]], sep="\n", flush=True)
 
 
 def from_android(address, folder):
@@ -199,7 +274,7 @@ def from_android(address, folder):
         while time.time() < end:
             screen = subprocess.run(["adb", "shell", "rm -f /sdcard/screen.xml; uiautomator dump /sdcard/screen.xml; cat /sdcard/screen.xml"],
                                     capture_output=True, text=True, timeout=120).stdout
-            nodes = [dict(re.findall(r'([\w-]+)="([^"]*)"', node)) for node in re.findall(r"<node [^>]*>", screen)]
+            nodes = [dict(re.findall(r' ([\w-]+)="([^"]*)"', node)) for node in re.findall(r"<node [^>]*>", screen)]
             for n in nodes:
                 n["names"] = [html.unescape(n.get(k, "")) for k in ("text", "content-desc", "resource-id")]
                 if n.get("enabled") == "true" and any(re.search(what, name) for name in n["names"]):
@@ -258,7 +333,7 @@ def look(path):
 
 def main(phone=None):
     state = wait_for_service()
-    print("Printglot %s, shared: %s, announced: %s" % (state["version"], state["shared"], state["bonjour"]))
+    print("Printglot %s on %s %s, shared: %s, announced: %s" % (state["version"], platform.platform(), platform.machine(), state["shared"], state["bonjour"]))
     folder, began = tempfile.mkdtemp(), time.time()
     out = os.path.join(folder, "printed")
     printer = ask("POST", "/api/printers", {"uri": Path(out).as_uri() + "/", "name": NAME, "language": "pwg", "duplex": True, "color": True})

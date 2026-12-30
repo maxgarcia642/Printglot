@@ -39,6 +39,9 @@ jobs:
       - run: python -m pytest -q -rs --write-evidence evidence-${{ matrix.os }}-${{ matrix.python }}.json
         env:
           WINDOWS_BENCH: "1"
+      - name: Find a printer over Bonjour as root, because macOS wants a person to allow it to any other program
+        if: runner.os == 'macOS'
+        run: sudo "$(which python)" -m pytest -q -rs -p no:cacheprovider tests/test_service.py -k bonjour
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           path: evidence-*.json
@@ -76,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, macos-26-intel, ubuntu-24.04, ubuntu-24.04-arm]
+        os: [windows-latest, windows-11-arm, macos-latest, macos-26-intel, ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -95,12 +98,21 @@ jobs:
           sudo apt-get update && sudo apt-get install -y cups cups-client cups-ipp-utils avahi-daemon
           sudo loginctl enable-linger "$USER"
           echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+      - name: Give Windows Server the Internet Printing Client, which Windows 10 and 11 have from the start
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          if (Get-Command Install-WindowsFeature -ErrorAction SilentlyContinue) {
+            Install-WindowsFeature Internet-Print-Client
+            Restart-Service Spooler -Force
+          }
+          Get-WindowsOptionalFeature -Online | Where-Object FeatureName -like '*Print*' | Format-Table FeatureName, State
       - run: python -m pip install pyinstaller ".[usb,ble]"
       - run: python scripts/build_standalone.py
       - name: Install, print through this system, and remove it again
         run: |
           mkdir unpacked
-          if [ "$RUNNER_OS" = Windows ]; then 7z x -ounpacked dist/*.zip; else tar -xzf dist/*.tar.gz -C unpacked; fi
+          if [ "$RUNNER_OS" = Windows ]; then python -m zipfile -e dist/*.zip unpacked; else tar -xzf dist/*.tar.gz -C unpacked; fi
           for from in "$PWD" "$PWD"/unpacked/*; do
             echo "---------- from $from"
             if [ "$RUNNER_OS" = Windows ]; then
@@ -141,6 +153,11 @@ jobs:
           python scripts/try_system_printing.py --ios
       - if: always()
         run: cat printglot.log
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          path: ios.png
+          archive: false
 
   # The print service that is part of Android prints, in an emulator.
   android:

@@ -10,23 +10,48 @@ struct PrintCheck: App {
     }
 
     func printDocument() {
+        NSSetUncaughtExceptionHandler { print("iOS ended the app: \($0.name.rawValue), \($0.reason ?? "no reason given")") }
         let address = ProcessInfo.processInfo.environment["CHECK_ADDRESS"] ?? ""
         let printer = UIPrinter(url: URL(string: address)!)
         printer.contactPrinter { found in
             print("iOS \(UIDevice.current.systemVersion) reaches the printer: \(found), '\(printer.displayName)', "
                   + "\(printer.makeAndModel ?? "no model"), two-sided: \(printer.supportsDuplex), color: \(printer.supportsColor)")
             if !found { exit(1) }
-            let info = UIPrintInfo.printInfo()
-            info.jobName = "From iOS"
-            info.outputType = .general
-            info.duplex = .longEdge
-            let job = UIPrintInteractionController.shared
-            job.printInfo = info
-            job.printingItem = Bundle.main.url(forResource: "document", withExtension: "pdf")
-            job.print(to: printer) { _, done, error in
-                print("iOS has printed: \(done) \(error.map { "\($0)" } ?? "")")
-                exit(done ? 0 : 1)
-            }
+            DispatchQueue.main.async { send(to: printer) }
         }
+    }
+}
+
+@MainActor let steps = Steps()                               // the print controller does not keep its delegate alive
+
+@MainActor func send(to printer: UIPrinter) {
+    let info = UIPrintInfo.printInfo()
+    info.jobName = "From iOS"
+    info.outputType = .general
+    info.duplex = .longEdge
+    let job = UIPrintInteractionController.shared
+    job.delegate = steps
+    job.printInfo = info
+    job.printingItem = Bundle.main.url(forResource: "document", withExtension: "pdf")
+    let begun = job.print(to: printer) { _, done, error in
+        print("iOS has printed: \(done) \(error.map { "\($0)" } ?? "")")
+        exit(done ? 0 : 1)
+    }
+    print("iOS takes the document: \(begun)")
+    if !begun { exit(1) }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 300) {
+        print("iOS has not finished after five minutes.")
+        exit(1)
+    }
+}
+
+/// Says how far iOS has come.
+final class Steps: NSObject, UIPrintInteractionControllerDelegate {
+    func printInteractionControllerWillStartJob(_ controller: UIPrintInteractionController) {
+        print("iOS starts the job")
+    }
+
+    func printInteractionControllerDidFinishJob(_ controller: UIPrintInteractionController) {
+        print("iOS has sent the job")
     }
 }
